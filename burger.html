@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Burger Shop - CyberCraft Games</title>
+<meta name="description" content="Free restaurant simulator game. Build burgers for hungry customers.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="kit.css">
+<style>#order{flex:1;min-height:0;width:100%;display:flex;gap:8px;align-items:stretch;background:#171a42;border:1px solid #333a80;border-radius:18px;padding:10px;overflow:hidden}
+#order>div:not(#face){flex:1;min-height:0;display:flex;flex-direction:column;text-align:center}#order small{color:#aab2f0;font-weight:800;font-size:.68rem}
+#face{font-size:2.6rem;align-self:center}.stack{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.ing{display:flex;align-items:center;justify-content:center;flex:0 1 23px;min-height:0;overflow:hidden;line-height:1;border-radius:7px;font-size:.72rem;color:#14102a}.ing.b{border-radius:5px 5px 14px 14px}.ing.u{border-radius:16px 16px 5px 5px;flex-basis:29px}.ing.p{color:#fff}
+#bar{width:100%;height:12px;border-radius:9px;background:#242862;overflow:hidden;flex:none}#pat{display:block;height:100%;width:100%}
+#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%;flex:none}#keys button{height:50px;border-radius:13px;font-weight:900;color:#14102a;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);touch-action:none}#keys button[data-k=p]{color:#fff}#keys button:active{transform:scale(.94)}</style>
+</head>
+<body>
+<main class="app"><div id="stage"><div id="order"><div id="face">🙂</div><div><small>ORDER</small><div id="want" class="stack"></div></div><div><small>YOUR PLATE</small><div id="made" class="stack"></div></div></div><div id="bar"><i id="pat"></i></div><div id="keys"></div></div><div id="hint">Build from the bottom bun upwards.</div></main>
+<script src="kit.js"></script>
+<script>
+const ING={b:['Bun ⬇','#d9953f'],p:['Patty','#6b3a1e'],c:['Cheese','#ffcc33'],l:['Lettuce','#4fc35a'],t:['Tomato','#ef4444'],o:['Onion','#b878d8'],k:['Pickle','#7a9a2a'],s:['Sauce','#ff8a2b'],u:['Bun ⬆','#e8a74d']};
+const FACES=['🧑','👩','👨','🧓','👧','🧔','👵','🤠','🥷','👩‍🚀'];
+let level=1,hearts=3,served=0,need=4,order=[],made=[],pat=1,time=20,alive=false,combo=0,last=0;const $=i=>document.getElementById(i);
+function customer(){const mids=['p','c','l','t','o','k','s'].slice(0,Math.min(7,3+level)),n=Math.min(6,1+Math.ceil(level/2)+(Math.random()<.5?1:0));order=['b','p'];for(let i=1;i<n;i++){let k;do{k=mids[Math.random()*mids.length|0]}while(k===order[order.length-1]);order.push(k)}order.push('u');made=[];pat=1;
+  time=Math.max(7,order.length*(3.4-Math.min(level,14)*.15)+3);$('face').textContent=FACES[Math.random()*FACES.length|0];show()}
+function stack(el,list){el.innerHTML=list.map(k=>`<b class="ing ${k}" style="background:${ING[k][1]}">${ING[k][0]}</b>`).reverse().join('')}
+function show(){stack($('want'),order);stack($('made'),made);$('level').textContent=level;$('hearts').textContent='❤️'.repeat(hearts)||'0';$('left').textContent=served+'/'+need}
+function newLevel(){served=0;hearts=3;combo=0;need=Math.min(10,3+level);alive=true;Kit.set('cc_lvl_burger',level);customer()}
+function lose(){hearts--;combo=0;Kit.buzz(150);Kit.tone(110,.35,0,'sawtooth',.3);if(hearts<=0){alive=false;show();Kit.over('Shop closed',`You reached level ${level}.`);return}Kit.toast('😠 Customer left');customer()}
+function add(k){if(!alive||Kit.paused)return;if(order[made.length]!==k){pat-=.15;combo=0;Kit.tone(150,.2,0,'sawtooth');Kit.buzz(60);Kit.toast('✖ Wrong');return}made.push(k);Kit.tone(380+made.length*60,.08);show();
+  if(made.length===order.length){served++;combo++;const pts=order.length*10+Math.round(Math.max(0,pat)*50)+(combo>2?combo*5:0);Kit.setScore(Kit.score+pts);Kit.play([600,800,1000]);Kit.toast((pat>.6?'😍 ':'🙂 ')+'+'+pts);
+    if(served>=need){alive=false;show();Kit.set('cc_lvl_burger',level+1);Kit.levelDone(level,hearts,`All ${need} customers served!`,()=>{level++;newLevel()});return}customer()}}
+Object.entries(ING).forEach(([k,[n,c]])=>{const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.style.background=c;b.onpointerdown=e=>{e.preventDefault();add(k)};$('keys').appendChild(b)});
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000||0);last=t;if(!alive||Kit.paused)return;pat-=dt/time;const p=Math.max(0,pat);$('pat').style.width=p*100+'%';$('pat').style.background=p>.5?'#2ee6a8':p>.25?'#ffc233':'#ff4d6d';if(pat<=0)lose()}
+Kit.init({id:'burger',retry:true,name:'Burger Shop',extra:[['level','Level'],['left','Served'],['hearts','Hearts']],help:'Tap the ingredients in the same order as the ticket, from the bottom bun to the top bun, before the customer loses patience!',
+  resume(){const l=Kit.get('cc_lvl_burger',1);return l>1?'Continue Level '+l:null},
+  start(saved){level=saved?Kit.get('cc_lvl_burger',1):1;newLevel()},
+  revive(){hearts=3;alive=true;customer();Kit.toast('❤️ OPEN AGAIN')}});
+requestAnimationFrame(loop);
+</script>
+</body></html>

@@ -53,3 +53,5 @@ details{border-top:1px solid #2a3070;padding:12px 0}summary{cursor:pointer;font-
 @media (max-width:1240px){.social{top:auto;bottom:14px;transform:none}.social a span{display:none}.social a{font-size:1.15rem}}
 @media (max-width:700px){.cols3{grid-template-columns:1fr}.page{padding:20px 16px}}
 @media (max-width:360px){header nav{gap:10px;font-size:.76rem}}
+.dl{display:flex;flex-wrap:wrap;gap:10px}.dl button,.dl a{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:99px;padding:13px 22px;text-decoration:none!important}.dl button{background:linear-gradient(90deg,#00e0ff,#b45cff 60%,#ff2bd6);color:#0a0820}.page .dl a{background:#2ee6a8;color:#06231a}#installHelp{color:#fff}#download{scroll-margin-top:110px}
+@media (max-width:430px){header nav{gap:11px;font-size:.76rem}}

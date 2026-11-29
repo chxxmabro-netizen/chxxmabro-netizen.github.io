@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Happy Farm - CyberCraft Games</title>
+<meta name="description" content="Free farming simulator game. Plant, harvest and grow your farm.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="kit.css">
+<style>#plots{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%;max-width:min(100%,46vh)}
+.plot{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(#7a4a26 0 9px,#66391c 9px 18px);font-size:1.8rem;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
+.plot small,.seed small{display:block;font-size:.66rem;font-weight:800}.plot i{position:absolute;left:0;bottom:0;height:5px;background:#2ee6a8}
+.plot.lock{background:#1b1f52;border:1px dashed #414aa0}.plot.ripe{background:#2f8f46;box-shadow:inset 0 0 0 3px #ffe94d}
+#seeds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+.seed{border-radius:12px;background:#171a42;border:2px solid #333a80;font-size:1.25rem;padding:4px}.seed.on{border-color:#00e0ff;background:#232a6b}.seed.off{opacity:.55}
+#all{margin:0;flex:none}</style>
+</head>
+<body>
+<main class="app"><div id="stage"><div id="plots"></div><div id="seeds"></div><button class="btn main" id="all">🧺 Harvest all ripe</button></div><div id="hint"></div></main>
+<script src="kit.js"></script>
+<script>
+const CROPS=[['🌾','Wheat',2,8,5,1],['🥕','Carrot',8,20,20,2],['🌽','Corn',20,40,55,3],['🍅','Tomato',45,60,125,4],['🍓','Berry',90,90,260,6],['🎃','Pumpkin',200,150,600,8],['🍉','Melon',450,240,1400,10],['🍍','Pineapple',1000,360,3200,13]];
+let F=null,pick=0,run=false;const $=i=>document.getElementById(i);
+const fresh=()=>({coins:20,xp:0,earned:0,plots:[null,null,null,null]});
+const level=()=>1+Math.floor(Math.sqrt(F.xp/12));
+const price=()=>Math.round(40*Math.pow(1.7,F.plots.length-4));
+const save=()=>Kit.set('cc_save_farm',F);
+const left=p=>Math.max(0,(p.end-Date.now())/1000);
+function build(){const g=$('plots');g.innerHTML='';for(let i=0;i<16;i++){const b=document.createElement('button');b.className='plot';b.dataset.i=i;b.onclick=()=>tap(i);g.appendChild(b)}
+  const s=$('seeds');s.innerHTML='';CROPS.forEach((c,i)=>{const b=document.createElement('button');b.className='seed';b.onclick=()=>{if(level()<c[5]){Kit.toast('🔒 Level '+c[5]);return}pick=i;paint()};s.appendChild(b)})}
+function paint(){if(!F)return;$('coins').textContent=F.coins;$('level').textContent=level();
+  [...$('plots').children].forEach((b,i)=>{const p=F.plots[i];let cls='plot',h='';
+    if(i>=F.plots.length){cls+=' lock';h=i===F.plots.length?`🔓<small>🪙${price()}</small>`:'🔒'}
+    else if(!p)h='<small>＋ plant</small>';
+    else{const c=CROPS[p.c],l=left(p);if(l<=0){cls+=' ripe';h=`${c[0]}<small>Harvest!</small>`}else h=`${l>p.time*.5?'🌱':'🌿'}<small>${Math.ceil(l)}s${p.wet?'':' 💧'}</small><i style="width:${100-l/p.time*100}%"></i>`}
+    if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h}b.className=cls});
+  [...$('seeds').children].forEach((b,i)=>{const c=CROPS[i],open=level()>=c[5],h=open?`${c[0]}<small>🪙${c[2]}→${c[4]}</small>`:`🔒<small>Lv ${c[5]}</small>`;if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h}b.className='seed'+(i===pick?' on':'')+(open&&F.coins>=c[2]?'':' off')});
+  const c=CROPS[pick];$('hint').textContent=`${c[1]}: ${c[3]}s. Tap 💧 to water and halve the wait.`}
+function harvest(i,quiet){const p=F.plots[i],c=CROPS[p.c],before=level();F.plots[i]=null;F.coins+=c[4];F.earned+=c[4];F.xp+=Math.ceil(c[3]/4)+1;Kit.setScore(F.earned);if(!quiet)Kit.play([600,800]);if(level()>before){Kit.toast('⭐ LEVEL '+level());Kit.confetti(80);Kit.play([523,659,784,1047])}}
+function tap(i){if(!run||Kit.paused)return;
+  if(i>=F.plots.length){if(i>F.plots.length)return;if(F.coins<price()){Kit.toast('Need 🪙'+price());return}F.coins-=price();F.plots.push(null);Kit.confetti(40);Kit.play([400,600,800])}
+  else{const p=F.plots[i];if(!p){const c=CROPS[pick];if(F.coins<c[2]){Kit.toast('Not enough coins');return}F.coins-=c[2];F.plots[i]={c:pick,time:c[3],end:Date.now()+c[3]*1000};Kit.tone(340,.1);Kit.buzz(15)}
+    else if(left(p)<=0)harvest(i);else if(!p.wet){p.wet=true;p.end-=left(p)*500;Kit.toast('💧');Kit.tone(700,.15,0,'sine')}}
+  rescue();save();paint()}
+// never get stuck without money
+function rescue(){if(F.coins<2&&F.plots.every(p=>!p)){F.coins+=10;Kit.toast('🎁 Free 10 coins')}}
+$('all').onclick=()=>{if(!run||Kit.paused)return;let n=0;F.plots.forEach((p,i)=>{if(p&&left(p)<=0){harvest(i,true);n++}});if(n){Kit.play([600,800,1000]);Kit.toast(`🧺 ${n} harvested`);save();paint()}else Kit.toast('Nothing ripe yet')};
+build();setInterval(()=>{if(run)paint()},250);
+Kit.init({id:'farm',name:'Happy Farm',extra:[['level','Level'],['coins','🪙 Coins']],help:'Pick a seed and tap a field to plant. Harvest ripe crops for coins, buy more land and unlock new crops. Crops keep growing while you are away!',
+  resume(){const d=Kit.get('cc_save_farm',null);return d&&d.xp>0?'Continue my farm':null},
+  start(saved){F=(saved&&Kit.get('cc_save_farm',null))||fresh();pick=0;run=true;Kit.setScore(F.earned);rescue();save();paint()}});
+</script>
+</body></html>

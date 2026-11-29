@@ -23,3 +23,9 @@ button,.ico{font:inherit;color:inherit;cursor:pointer;border:0;text-decoration:n
 .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:40;pointer-events:none;white-space:nowrap;font-weight:900;font-size:2rem;color:#fff;text-shadow:0 0 12px #00f0ff,0 0 30px #ff2bd6;animation:toast 1s forwards}
 @keyframes toast{0%{opacity:0;scale:.4}20%{opacity:1;scale:1.15}35%{scale:1}75%{opacity:1}100%{opacity:0;translate:0 -40px}}
 .bit{position:fixed;width:9px;height:9px;z-index:60;pointer-events:none;border-radius:2px}
+.pads{display:flex;gap:10px;width:100%;flex:none}
+.pads button{flex:1;height:60px;border-radius:16px;background:#1b1f52;border:1px solid #414aa0;font-size:1.5rem;font-weight:900;touch-action:none}
+.pads button.down{background:#3a47b0;transform:scale(.96)}
+canvas.world{border-radius:16px;border:1px solid #414aa0;touch-action:none;flex:none}
+@media (max-height:700px){.ing{font-size:.62rem}.stats .stat{padding:3px 2px}.stat b{font-size:1.05rem}.app{gap:7px}#keys button{height:42px}#face{display:none}#plots{max-width:min(100%,38vh)}.pads button{height:52px}}
+#health,#hearts{display:block;font-size:.72rem;white-space:nowrap;line-height:1.9}

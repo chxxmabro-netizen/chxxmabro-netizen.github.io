@@ -53,5 +53,11 @@ const Kit=(()=>{
     const saved=c.resume&&c.resume();
     popup(`<h2>${c.name}</h2><p>${c.help}</p>`,saved?[['▶ '+saved,()=>begin(true),true],['🔁 New game',()=>begin(false)]]:[['▶ Play',()=>begin(false),true]]);
   }
-  return{init,setScore,over,levelDone,get,set,popup,close,tone,play,buzz,confetti,toast,get score(){return score},get paused(){return document.hidden||$('overlay').classList.contains('show')}};
+  // press-and-hold button: calls fn(true) while held
+  function hold(el,fn){const on=v=>e=>{e.preventDefault();el.classList.toggle('down',v);fn(v)};
+    el.addEventListener('pointerdown',e=>{try{el.setPointerCapture(e.pointerId)}catch(x){}on(true)(e)});['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,on(false)));el.addEventListener('contextmenu',e=>e.preventDefault())}
+  // sharp canvas that fills the stage with a fixed logical size
+  function fit(cv,w,h){const st=cv.parentElement;let used=0;[...st.children].forEach(c=>{if(c!==cv)used+=c.offsetHeight+10});
+    const k=Math.max(.3,Math.min(st.clientWidth/w,(st.clientHeight-used)/h)),d=devicePixelRatio||1;cv.style.width=w*k+'px';cv.style.height=h*k+'px';cv.width=Math.round(w*k*d);cv.height=Math.round(h*k*d);cv.getContext('2d').setTransform(k*d,0,0,k*d,0,0)}
+  return{hold,fit,init,setScore,over,levelDone,get,set,popup,close,tone,play,buzz,confetti,toast,get score(){return score},get paused(){return document.hidden||$('overlay').classList.contains('show')}};
 })();
