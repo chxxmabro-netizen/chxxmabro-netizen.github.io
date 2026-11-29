@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Balloon Pop - CyberCraft Games</title>
+<meta name="description" content="Pop colourful balloons before time runs out.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="kit.css">
+<style>canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:18px;background:linear-gradient(#16235e,#2a1b5c);border:1px solid #414aa0;touch-action:none;cursor:crosshair}</style>
+</head>
+<body>
+<main class="app"><div id="stage"><canvas id="cv"></canvas></div><div id="hint">Tap the balloons. Avoid the bombs! 💣</div></main>
+<script src="kit.js"></script>
+<script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),stage=document.getElementById('stage');
+const C=['#ff4d6d','#2ee6a8','#3da9fc','#c05cff','#ff8a2b'];
+let W=300,H=400,list=[],bits=[],time=40,alive=false,spawn=0,combo=0,last=0,level=1,got=0,goal=300;
+function resize(){W=stage.clientWidth;H=stage.clientHeight;const d=devicePixelRatio||1;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}
+function hud(){document.getElementById('time').textContent=Math.ceil(time);document.getElementById('level').textContent=level;document.getElementById('hint').textContent=`Level ${level} goal: ${Math.min(got,goal)} / ${goal}`}
+function newLevel(){list=[];bits=[];time=40;combo=0;spawn=0;got=0;goal=Math.min(300+(level-1)*60,900);alive=true;Kit.set('cc_lvl_balloons',level);resize();hud()}
+function add(){const q=Math.random(),kind=q<.12?'bomb':q<.19?'gold':q<.23?'clock':'normal',r=kind==='gold'?24:30+Math.random()*8;
+  list.push({kind,r,x:r+Math.random()*(W-2*r),y:H+r*1.4,v:(70+Math.random()*60+(40-Math.min(time,40))*1.5+Math.min(level-1,15)*7)*(kind==='gold'?1.5:1),p:Math.random()*6,c:kind==='gold'?'#ffc233':kind==='bomb'?'#15151f':kind==='clock'?'#ffffff':C[Math.random()*C.length|0]})}
+function draw(){x.clearRect(0,0,W,H);
+  for(const b of list){x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=1.5;x.beginPath();x.moveTo(b.x,b.y+b.r*1.2);x.quadraticCurveTo(b.x+8*Math.sin(b.p),b.y+b.r*1.7,b.x,b.y+b.r*2.2);x.stroke();
+    x.fillStyle=b.c;x.beginPath();x.ellipse(b.x,b.y,b.r,b.r*1.2,0,0,7);x.fill();if(b.kind==='bomb'){x.strokeStyle='#ff4d6d';x.lineWidth=3;x.stroke()}
+    x.fillStyle='rgba(255,255,255,.4)';x.beginPath();x.ellipse(b.x-b.r*.35,b.y-b.r*.45,b.r*.18,b.r*.32,.5,0,7);x.fill();
+    const icon={bomb:'💣',gold:'⭐',clock:'⏱️'}[b.kind];if(icon){x.font=b.r*.9+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(icon,b.x,b.y+2)}}
+  for(const p of bits){x.globalAlpha=Math.max(0,p.life*2);if(p.text){x.font='bold 20px sans-serif';x.fillStyle='#fff';x.textAlign='center';x.fillText(p.text,p.x,p.y)}else{x.fillStyle=p.c;x.fillRect(p.x,p.y,6,6)}}x.globalAlpha=1}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!alive||Kit.paused)return;
+  time-=dt;spawn-=dt;if(spawn<=0){add();spawn=Math.max(.22,.48-level*.012)}
+  list.forEach(b=>{b.y-=b.v*dt;b.p+=dt*4;b.x+=Math.sin(b.p*.6)*18*dt});
+  const n=list.length;list=list.filter(b=>{const gone=b.y<-b.r*2.5;if(gone&&(b.kind==='normal'||b.kind==='gold'))combo=0;return !gone});
+  bits.forEach(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.text)p.vy+=500*dt});bits=bits.filter(p=>p.life>0);
+  if(time<=0){time=0;alive=false;hud();Kit.over("Time's up!");}hud();draw()}
+cv.addEventListener('pointerdown',e=>{if(!alive||Kit.paused)return;e.preventDefault();const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  for(let i=list.length-1;i>=0;i--){const b=list[i];if(((px-b.x)/(b.r+8))**2+((py-b.y)/(b.r*1.2+8))**2<=1){list.splice(i,1);
+    for(let k=0;k<16;k++)bits.push({x:b.x,y:b.y,vx:(Math.random()-.5)*360,vy:(Math.random()-.8)*320,life:.7,c:b.kind==='bomb'?'#ff8a2b':b.c});
+    let text;
+    if(b.kind==='bomb'){combo=0;time=Math.max(.01,time-5);text='-5s';Kit.tone(90,.4,0,'sawtooth',.3);Kit.buzz(150)}
+    else if(b.kind==='clock'){time+=5;text='+5s';Kit.play([600,800])}
+    else{combo++;const m=Math.min(5,1+(combo/5|0)),pts=(b.kind==='gold'?50:10)*m;got+=pts;Kit.setScore(Kit.score+pts);text='+'+pts;Kit.tone(480+Math.min(combo,20)*30,.08);Kit.buzz(12);if(combo%5===0&&combo<=20){Kit.toast('🔥 COMBO x'+m);Kit.confetti(30)}}
+    bits.push({x:b.x,y:b.y,vx:0,vy:-60,life:.8,text});hud();
+    if(got>=goal){alive=false;const spare=Math.ceil(time),bonus=spare*5;Kit.setScore(Kit.score+bonus);Kit.set('cc_lvl_balloons',level+1);Kit.levelDone(level,spare>=20?3:spare>=8?2:1,`Time bonus: +${bonus}`,()=>{level++;newLevel()})}
+    return}}});
+addEventListener('resize',resize);
+Kit.init({id:'balloons',retry:true,name:'Balloon Pop',extra:[['time','Time'],['level','Level']],help:'Pop balloons to reach the goal before time runs out. ⭐ big points, ⏱️ extra time, 💣 less time. Pop in a row for combos. Endless levels!',
+  resume(){const l=Kit.get('cc_lvl_balloons',1);return l>1?'Continue Level '+l:null},
+  start(saved){level=saved?Kit.get('cc_lvl_balloons',1):1;newLevel()},
+  revive(){time=20;alive=true;list=[];hud();Kit.toast('+20 SECONDS')}});
+resize();hud();requestAnimationFrame(loop);
+</script>
+</body></html>

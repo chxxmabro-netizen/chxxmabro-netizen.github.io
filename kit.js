@@ -24,7 +24,7 @@ const Kit=(()=>{
   function popup(html,buttons){
     const o=$('overlay'),p=o.firstElementChild;p.innerHTML=html;
     buttons.forEach(([label,fn,main])=>{const b=document.createElement('button');b.className='btn'+(main?' main':'');b.textContent=label;b.onclick=()=>fn(b);p.appendChild(b)});
-    const a=document.createElement('a');a.className='btn';a.href='../../?home';a.textContent='🏠 All games';p.appendChild(a);
+    const a=document.createElement('a');a.className='btn';a.href='./?home';a.textContent='🏠 All games';p.appendChild(a);
     o.classList.add('show');
   }
   const close=()=>$('overlay').classList.remove('show');
@@ -45,7 +45,7 @@ const Kit=(()=>{
   function begin(resume){close();startBest=best;setScore(0);cfg.start(resume===true)}
   function init(c){
     cfg=c;best=get('cc_best_'+c.id,0);startBest=best;
-    document.querySelector('.app').insertAdjacentHTML('afterbegin',`<div class="top"><a class="ico" href="../../?home" aria-label="All games">🏠</a><div class="title">${c.name}</div><button class="ico" id="snd" aria-label="Sound"></button></div>
+    document.querySelector('.app').insertAdjacentHTML('afterbegin',`<div class="top"><a class="ico" href="./?home" aria-label="All games">🏠</a><div class="title">${c.name}</div><button class="ico" id="snd" aria-label="Sound"></button></div>
       <div class="stats"><div class="stat"><span>Score</span><b id="score">0</b></div><div class="stat"><span>Best</span><b id="best">${best}</b></div>${(c.extra||[]).map(([id,l])=>`<div class="stat"><span>${l}</span><b id="${id}">0</b></div>`).join('')}</div>`);
     document.body.insertAdjacentHTML('beforeend','<div class="overlay" id="overlay"><div class="panel"></div></div>');
     const icon=()=>$('snd').textContent=sound?'🔊':'🔇';icon();

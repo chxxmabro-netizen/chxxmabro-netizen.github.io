@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Cyber Gems - CyberCraft Games</title>
+<meta name="description" content="Free neon match-3 puzzle game.">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="kit.css">
+<style>
+#grid{position:relative;background:#101338;border:1px solid #414aa0;border-radius:18px;touch-action:none}
+.gem{position:absolute;left:0;top:0;transition:transform .18s ease,opacity .18s,scale .18s;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.gem i{width:76%;height:76%;display:block;background:var(--c);position:relative}
+.gem i::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(160deg,rgba(255,255,255,.65),rgba(255,255,255,0) 45%,rgba(0,0,0,.3))}
+.t0{--c:#ff4d6d}.t0 i{border-radius:50%}
+.t1{--c:#ffc233}.t1 i{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);width:90%;height:90%}
+.t2{--c:#2ee6a8}.t2 i{border-radius:24%}
+.t3{--c:#3da9fc}.t3 i{clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);width:88%;height:88%}
+.t4{--c:#c05cff}.t4 i{clip-path:polygon(50% 4%,100% 92%,0 92%);width:88%;height:88%}
+.t5{--c:#ff8a2b}.t5 i{clip-path:polygon(50% 0,63% 34%,100% 37%,71% 61%,81% 98%,50% 77%,19% 98%,29% 61%,0 37%,37% 34%);width:96%;height:96%}
+.gem.sel{background:rgba(255,255,255,.18);border-radius:12px;outline:3px solid #fff;outline-offset:-3px}
+.gem.bolt::after{content:"⚡";position:absolute;font-size:calc(var(--s)*.5);text-shadow:0 0 6px #000}
+.gem.gone{opacity:0;scale:1.5}
+.gem.rainbow i{clip-path:none;border-radius:50%;width:84%;height:84%;background:conic-gradient(#ff4d6d,#ffc233,#2ee6a8,#3da9fc,#c05cff,#ff4d6d);box-shadow:0 0 12px #fff}
+.gem.hint i{animation:hint .6s ease-in-out infinite alternate}@keyframes hint{to{scale:1.18;filter:brightness(1.5)}}
+</style>
+</head>
+<body>
+<main class="app"><div id="stage"><div id="grid"></div></div><div id="hint">Swipe a gem, or tap two neighbours.</div></main>
+<script src="kit.js"></script>
+<script>
+const N=7,TYPES=6,grid=document.getElementById('grid'),stage=document.getElementById('stage');
+let G=[],size=40,sel=null,busy=false,moves=0,level=1,target=0,levelScore=0,run=0,down=null;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const rand=()=>Math.floor(Math.random()*TYPES);
+function make(t,r,c){const el=document.createElement('div');el.innerHTML='<i></i>';const g={t,el,bolt:false,rainbow:false};grid.appendChild(el);paint(g);place(g,r,c,false);return g}
+function paint(g){g.el.className='gem '+(g.rainbow?'rainbow':'t'+g.t)+(g.bolt?' bolt':'')}
+function place(g,r,c,anim=true){g.r=r;g.c=c;const e=g.el;if(!anim)e.style.transition='none';e.style.width=e.style.height=size+'px';e.style.transform=`translate(${4+c*size}px,${4+r*size}px)`;if(!anim){e.offsetWidth;e.style.transition=''}}
+function resize(){size=Math.floor((Math.min(stage.clientWidth,stage.clientHeight)-10)/N);grid.style.width=grid.style.height=(size*N+10)+'px';grid.style.setProperty('--s',size+'px');G.forEach((row,r)=>row.forEach((g,c)=>g&&place(g,r,c,false)))}
+function runs(){const out=[];for(const dir of [0,1])for(let a=0;a<N;a++){let line=[];for(let b=0;b<=N;b++){const g=b<N?(dir?G[b][a]:G[a][b]):null;if(g&&line.length&&g.t>=0&&g.t===line[0].t)line.push(g);else{if(line.length>=3)out.push(line);line=g?[g]:[]}}}return out}
+function swapCells(a,b){const[ar,ac,br,bc]=[a.r,a.c,b.r,b.c];G[ar][ac]=b;G[br][bc]=a;place(a,br,bc);place(b,ar,ac)}
+function findMove(){const bomb=G.flat().find(g=>g.rainbow);if(bomb)return[bomb,G[bomb.r][bomb.c?bomb.c-1:1]];for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const[dr,dc]of[[0,1],[1,0]]){const r2=r+dr,c2=c+dc;if(r2>=N||c2>=N)continue;const a=G[r][c],b=G[r2][c2];G[r][c]=b;G[r2][c2]=a;const ok=runs().length>0;G[r][c]=a;G[r2][c2]=b;if(ok)return[a,b]}return null}
+const hasMove=()=>!!findMove();
+let idle=0;function rest(){clearTimeout(idle);document.querySelectorAll('.hint').forEach(e=>e.classList.remove('hint'));idle=setTimeout(()=>{if(!busy&&!Kit.paused){const m=findMove();if(m)m.forEach(g=>g.el.classList.add('hint'))}},5000)}
+function fill(){grid.innerHTML='';do{grid.innerHTML='';G=[];for(let r=0;r<N;r++){G.push([]);for(let c=0;c<N;c++){let t;do{t=rand()}while((c>1&&G[r][c-1].t===t&&G[r][c-2].t===t)||(r>1&&G[r-1][c].t===t&&G[r-2][c].t===t));G[r].push(make(t,r,c))}}}while(!hasMove())}
+function hud(){document.getElementById('moves').textContent=moves;document.getElementById('level').textContent=level;document.getElementById('hint').textContent=`Level ${level} goal: ${Math.min(levelScore,target)} / ${target}`}
+function newLevel(){moves=22;levelScore=0;target=Math.min(1000+(level-1)*150,2200);sel=null;busy=false;Kit.set('cc_lvl_gems',level);fill();hud();rest()}
+async function cascade(moved){
+  const me=run;let chain=0,found;
+  while((found=runs()).length){
+    chain++;const kill=new Set(),keep=new Set(),bombs=new Set();
+    found.forEach(line=>{line.forEach(g=>kill.add(g));if(line.length>=5){const k=line.find(g=>moved.includes(g)&&!g.bolt)||line[2];bombs.add(k)}else if(line.length===4){const k=line.find(g=>moved.includes(g)&&!g.bolt)||line.find(g=>!g.bolt);if(k)keep.add(k)}});
+    // a bolt gem clears its whole row and column
+    let queue=[...kill].filter(g=>g.bolt),fired=false;
+    while(queue.length){const b=queue.pop();fired=true;for(let i=0;i<N;i++)for(const g of [G[b.r][i],G[i][b.c]])if(g&&!kill.has(g)){kill.add(g);if(g.bolt)queue.push(g)}}
+    keep.forEach(g=>{if(!g.bolt&&!bombs.has(g)){kill.delete(g);g.bolt=true;paint(g)}});
+    bombs.forEach(g=>{kill.delete(g);g.t=-1;g.bolt=false;g.rainbow=true;paint(g)});
+    const pts=kill.size*20*chain;levelScore+=pts;Kit.setScore(Kit.score+pts);hud();
+    if(bombs.size){Kit.toast('🌈 COLOUR BOMB!')}else if(fired){Kit.toast('⚡ ZAP!');Kit.buzz(60)}else if(chain>=3)Kit.toast('🔥 UNSTOPPABLE!');else if(chain===2)Kit.toast('🤩 SWEET!');else if(keep.size)Kit.toast('✨ BOLT GEM!');
+    Kit.play([420+chain*90,560+chain*90,700+chain*90]);
+    if(!await remove(kill,me))return;moved=[];
+  }
+}
+async function remove(kill,me){
+  kill.forEach(g=>g.el.classList.add('gone'));await wait(190);if(me!==run)return false;
+  kill.forEach(g=>{g.el.remove();G[g.r][g.c]=null});
+  for(let c=0;c<N;c++){let w=N-1;for(let r=N-1;r>=0;r--){const g=G[r][c];if(g){if(w!==r){G[w][c]=g;G[r][c]=null;place(g,w,c)}w--}}const n=w+1;for(let r=w;r>=0;r--){const g=make(rand(),r-n,c);G[r][c]=g;g.el.offsetWidth;place(g,r,c)}}
+  await wait(220);return me===run;
+}
+async function attempt(a,b){
+  if(busy||Math.abs(a.r-b.r)+Math.abs(a.c-b.c)!==1)return;
+  busy=true;rest();const me=run;swapCells(a,b);Kit.tone(300,.08);await wait(200);if(me!==run)return;
+  const bomb=a.rainbow?a:b.rainbow?b:null;
+  if(!bomb&&!runs().length){swapCells(a,b);Kit.tone(160,.15,0,'sawtooth');await wait(200);if(me===run)busy=false;return}
+  moves--;hud();
+  if(bomb){const other=bomb===a?b:a,all=G.flat(),kill=new Set(all.filter(g=>other.rainbow||g===bomb||g.t===other.t));
+    const pts=kill.size*25;levelScore+=pts;Kit.setScore(Kit.score+pts);hud();Kit.toast('🌈 BOOM!');Kit.confetti(80);Kit.play([300,450,600,900]);Kit.buzz(100);if(!await remove(kill,me))return}
+  await cascade(bomb?[]:[a,b]);if(me!==run)return;
+  if(levelScore>=target){const left=moves,bonus=left*30;Kit.setScore(Kit.score+bonus);Kit.set('cc_lvl_gems',level+1);
+    Kit.levelDone(level,left>=8?3:left>=3?2:1,`Bonus for ${left} spare moves: +${bonus}`,()=>{level++;newLevel()});return}
+  if(moves<=0){Kit.over('Out of moves',`You reached level ${level}.`);return}
+  if(!hasMove()){Kit.toast('🔀 SHUFFLE');await wait(600);if(me!==run)return;fill()}
+  busy=false;rest();
+}
+const gemAt=(x,y)=>{const b=grid.getBoundingClientRect(),c=Math.floor((x-b.left-4)/size),r=Math.floor((y-b.top-4)/size);return G[r]&&G[r][c]};
+function select(g){if(sel)sel.el.classList.remove('sel');sel=g;if(g)g.el.classList.add('sel')}
+grid.addEventListener('pointerdown',e=>{if(busy||Kit.paused)return;const g=gemAt(e.clientX,e.clientY);if(!g)return;e.preventDefault();
+  if(sel&&sel!==g&&Math.abs(sel.r-g.r)+Math.abs(sel.c-g.c)===1){const a=sel;select(null);attempt(a,g);return}
+  select(g);down={g,x:e.clientX,y:e.clientY}});
+addEventListener('pointermove',e=>{if(!down||busy)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.max(Math.abs(dx),Math.abs(dy))<size*.4)return;
+  const h=Math.abs(dx)>Math.abs(dy),r=down.g.r+(h?0:Math.sign(dy)),c=down.g.c+(h?Math.sign(dx):0),a=down.g;down=null;select(null);if(G[r]&&G[r][c])attempt(a,G[r][c])});
+addEventListener('pointerup',()=>down=null);addEventListener('pointercancel',()=>down=null);
+addEventListener('resize',resize);
+Kit.init({id:'gems',retry:true,name:'Cyber Gems',extra:[['level','Level'],['moves','Moves']],help:'Swap neighbouring gems to match 3 or more. Match 4 for a ⚡ bolt gem, or 5 for a 🌈 colour bomb. Endless levels!',
+  resume(){const l=Kit.get('cc_lvl_gems',1);return l>1?'Continue Level '+l:null},
+  start(saved){run++;level=saved?Kit.get('cc_lvl_gems',1):1;resize();newLevel()},
+  revive(){moves=5;busy=false;hud();rest();if(!hasMove())fill();Kit.toast('+5 MOVES')}});
+resize();fill();
+</script>
+</body></html>
