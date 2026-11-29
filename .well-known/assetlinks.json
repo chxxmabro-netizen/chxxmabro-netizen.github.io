@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.chxxmabro_netizen.twa",
+      "sha256_cert_fingerprints": [
+        "24:22:E8:50:3C:28:D5:76:D4:D7:E4:2C:90:59:E6:AF:B3:1E:62:8D:64:33:2C:BD:68:21:D4:01:14:57:E6:18"
+      ]
+    }
+  }
+]
