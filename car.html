@@ -6,17 +6,23 @@
 <title>Highway Drive - CyberCraft Games</title>
 <meta name="description" content="Free 3D-style car driving simulator game.">
 <link rel="icon" href="logo.png">
+<link rel="manifest" href="car.webmanifest">
+<link rel="apple-touch-icon" href="car-192.png">
+<meta name="theme-color" content="#0b0d27">
+<link rel="canonical" href="https://chxxmabro-netizen.github.io/car.html">
 <link rel="stylesheet" href="kit.css">
 <style></style>
 </head>
 <body>
-<main class="app"><div id="stage"><canvas id="cv" class="world"></canvas><div class="pads"><button id="l">◀</button><button id="br">BRAKE</button><button id="r">▶</button></div></div><div id="hint"></div></main>
+<main class="app"><div id="stage"><canvas id="cv" class="fill"></canvas></div><div id="hint"></div><div class="ctl"><div class="stick" id="stick"><i></i></div><div class="acts"><button class="act" id="br">BRAKE</button></div></div><div class="kbd">⌨️ ← → steer &nbsp;·&nbsp; ↓ / Space brake &nbsp;·&nbsp; P pause</div></main>
 <script src="kit.js"></script>
 <script>
-const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=360,H=520,HZ=170,F=14,LANES=[-.62,0,.62];
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),F=14,LANES=[-.62,0,.62];
 const SKY=[['#4aa8ff','#cfeaff','#3f9b52','#6b7fb8'],['#3b1d6e','#ff9a5c','#6a5a3a','#5a2f6b'],['#050a24','#1d2a66','#12331f','#101a45'],['#7fb4d9','#f2f6ff','#d9e4ee','#93a7c4']];
-let px=0,speed=0,dist=0,goal=600,level=1,fuel=100,cars=[],alive=false,last=0,spawn=0,keys={},passed=0,t0=0;
-const proj=(d,lx)=>{const s=F/(Math.max(d,-5)+F);return{s,y:HZ+(H-HZ-28)*s,x:W/2+lx*W*.5*s-px*W*.22*s}};
+let W=360,H=520,HZ=170,PAD=40,R=180,jx=0,px=0,speed=0,dist=0,goal=600,level=1,fuel=100,cars=[],alive=false,last=0,spawn=0,keys={},passed=0,t0=0;
+const proj=(d,lx)=>{const s=F/(Math.max(d,-8)+F);return{s,y:HZ+(H-HZ-PAD)*s,x:W/2+lx*R*s-px*R*.44*s}};
+// the road fills any screen: tall on phones, wide on computers
+function resize(){const st=cv.parentElement,w=st.clientWidth,h=st.clientHeight,d=devicePixelRatio||1,k=Math.min(w/360,h/520);W=w/k;H=h/k;HZ=Math.round(H*.33);R=Math.min(W,440)*.5;PAD=(document.body.classList.contains('touch')&&w<700?175:70)/k;cv.width=Math.round(w*d);cv.height=Math.round(h*d);x.setTransform(k*d,0,0,k*d,0,0)}
 function newLevel(){cars=[];dist=0;fuel=100;speed=30;spawn=0;px=0;goal=600+Math.min(level-1,20)*120;alive=true;Kit.set('cc_lvl_car',level);hud()}
 function hud(){document.getElementById('level').textContent=level;document.getElementById('kmh').textContent=Math.round(speed*3.2);document.getElementById('hint').textContent=`Distance ${Math.min(goal,dist|0)} / ${goal} m   ⛽ ${Math.ceil(fuel)}%`}
 function add(){const lane=Math.random()*3|0;if(cars.some(c=>c.d>95&&c.lane!==undefined&&Math.abs(c.d-110)<26))return;const can=Math.random()<.14||(fuel<35&&Math.random()<.5);
@@ -28,11 +34,11 @@ function car(cx,cy,s,c,truck,me){const w=82*s,h=(truck?92:52)*s;x.fillStyle='rgb
   else{box(cx-w*.34,cy-h-14*s,w*.68,30*s,12*s,c);box(cx-w*.27,cy-h-9*s,w*.54,17*s,7*s,'#17233f');box(cx-w/2,cy-h+10*s,w,h-18*s,12*s,c);box(cx-w/2,cy-h+12*s,w,6*s,3*s,'rgba(255,255,255,.35)')}
   const lit=me&&keys.br;box(cx-w*.43,cy-24*s,17*s,7*s,3*s,lit?'#ff0000':'#ff5560');box(cx+w*.43-17*s,cy-24*s,17*s,7*s,3*s,lit?'#ff0000':'#ff5560');box(cx-12*s,cy-22*s,24*s,9*s,2*s,'#fff')}
 function draw(){const k=SKY[(level-1)%4],g=x.createLinearGradient(0,0,0,HZ);g.addColorStop(0,k[0]);g.addColorStop(1,k[1]);x.fillStyle=g;x.fillRect(0,0,W,HZ);
-  x.fillStyle=(level-1)%4===2?'#fff7c9':'#ffe27a';x.beginPath();x.arc(280,62,24,0,7);x.fill();
-  x.fillStyle=k[3];x.beginPath();x.moveTo(0,HZ);for(let i=0;i<=8;i++)x.lineTo(i*48-px*14,HZ-26-((i*37)%5)*11);x.lineTo(W,HZ);x.fill();
+  x.fillStyle=(level-1)%4===2?'#fff7c9':'#ffe27a';x.beginPath();x.arc(W/2+100,HZ-108,24,0,7);x.fill();
+  x.fillStyle=k[3];x.beginPath();x.moveTo(0,HZ);for(let i=0;i<=W/48+1;i++)x.lineTo(i*48-px*14,HZ-26-((i*37)%5)*11);x.lineTo(W,HZ);x.fill();
   x.fillStyle=k[2];x.fillRect(0,HZ,W,H-HZ);
   const quad=(d1,d2,a,b,c)=>{const p=proj(d1,a),q=proj(d2,a),r=proj(d2,b),s=proj(d1,b);x.fillStyle=c;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.lineTo(r.x,r.y);x.lineTo(s.x,s.y);x.fill()};
-  quad(-3,400,-1,1,'#3b3f52');
+  quad(-8,400,-1,1,'#3b3f52');
   for(let i=25;i>=0;i--){const d=i*8-(dist%8),c=((i+(dist/8|0))%2)?'#ff3b4e':'#fff';quad(d,d+8,-1.08,-1,c);quad(d,d+8,1,1.08,c);quad(d,d+4,-.33,-.29,'#e8ecff');quad(d,d+4,.29,.33,'#e8ecff')}
   const trees=[];for(let i=11;i>=0;i--){const d=i*14-(dist%14);for(const side of[-1.65,1.65]){const p=proj(d,side*(1+((i+(dist/14|0))%3)*.18));if(d<-3)continue;box(p.x-5*p.s,p.y-40*p.s,10*p.s,40*p.s,2,'#6b4423');x.fillStyle=(level-1)%4===3?'#9fc7b0':'#1f7a3d';for(const[oy,r]of[[52,30],[76,22],[96,14]]){x.beginPath();x.arc(p.x,p.y-oy*p.s,r*p.s,0,7);x.fill()}}}
   [...cars].sort((a,b)=>b.d-a.d).forEach(c=>{const p=proj(c.d,c.x);if(c.can){x.font=`${64*p.s}px sans-serif`;x.textAlign='center';x.fillText('⛽',p.x,p.y-6*p.s)}else car(p.x,p.y,p.s,c.c,c.truck)});
@@ -40,7 +46,7 @@ function draw(){const k=SKY[(level-1)%4],g=x.createLinearGradient(0,0,0,HZ);g.ad
   if(speed>55){x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;for(let i=0;i<8;i++){const a=i<4?Math.random()*50:W-Math.random()*50,b=HZ+Math.random()*300;x.beginPath();x.moveTo(a,b);x.lineTo(a+(i<4?-8:8),b+34);x.stroke()}}}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!alive||Kit.paused)return;
   const top=Math.min(78,48+level*2.5);speed+=(keys.br?-70:(speed<top?22:-20))*dt;speed=Math.max(14,speed);
-  px=Math.max(-.82,Math.min(.82,px+((keys.r?1:0)-(keys.l?1:0))*1.35*dt));
+  const steer=((keys.r?1:0)-(keys.l?1:0))||(Math.abs(jx)>.15?jx:0);px=Math.max(-.82,Math.min(.82,px+steer*1.35*dt));
   const move=speed*dt;dist+=move;fuel-=move*.085;spawn-=move;if(spawn<=0){add();spawn=Math.max(20,38-level*1.5)}
   for(const c of cars){const before=c.d;c.d-=(speed-c.v)*dt;
     if(c.d<1.8&&before>-1.5&&Math.abs(c.x-px)<(c.can?.34:.37)&&!c.hit){c.hit=true;if(c.can){c.gone=true;fuel=Math.min(100,fuel+30);Kit.setScore(Kit.score+25);Kit.play([600,900]);Kit.toast('⛽ +30')}else{alive=false;Kit.buzz(200);Kit.tone(80,.5,0,'sawtooth',.35);Kit.toast('💥 CRASH!');draw();Kit.over('Crash!',`Level ${level}: ${dist|0} m`);return}}
@@ -49,14 +55,14 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000
   if(fuel<=0){fuel=0;alive=false;hud();Kit.over('Out of fuel',`Level ${level}: ${dist|0} m`);return}
   if(dist>=goal){alive=false;const b=Math.round(fuel)*3;Kit.setScore(Kit.score+b);Kit.set('cc_lvl_car',level+1);Kit.levelDone(level,fuel>55?3:fuel>25?2:1,`Fuel bonus: +${b}`,()=>{level++;newLevel()})}
   hud();draw()}
-for(const[id,k]of[['l','l'],['r','r'],['br','br']])Kit.hold(document.getElementById(id),v=>keys[k]=v);
+Kit.hold(document.getElementById('br'),v=>keys.br=v);Kit.stick(document.getElementById('stick'),dx=>jx=dx);
 const KEY={ArrowLeft:'l',ArrowRight:'r',ArrowDown:'br',a:'l',d:'r',s:'br',' ':'br'};
 addEventListener('keydown',e=>{if(KEY[e.key]){e.preventDefault();keys[KEY[e.key]]=true}});addEventListener('keyup',e=>{if(KEY[e.key])keys[KEY[e.key]]=false});addEventListener('blur',()=>keys={});
-addEventListener('resize',()=>{Kit.fit(cv,W,H);draw()});
-Kit.init({id:'car',retry:true,name:'Highway Drive',extra:[['level','Level'],['kmh','km/h']],help:'Hold ◀ ▶ to steer and BRAKE to slow down. Dodge traffic, collect ⛽ fuel and reach the distance goal. Pass cars closely for bonus points!',
+addEventListener('resize',()=>{resize();draw()});
+Kit.init({id:'car',full:true,keys:'← → steer · ↓ or Space brake',retry:true,name:'Highway Drive',extra:[['level','Level'],['kmh','km/h']],help:'Steer left and right and use the brake. Dodge traffic, collect ⛽ fuel and reach the distance goal. Pass cars closely for bonus points!',
   resume(){const l=Kit.get('cc_lvl_car',1);return l>1?'Continue Level '+l:null},
   start(saved){level=saved?Kit.get('cc_lvl_car',1):1;keys={};newLevel();draw()},
   revive(){cars=cars.filter(c=>c.d>45);fuel=Math.max(fuel,50);speed=24;keys={};alive=true;hud();draw();Kit.toast('❤️ GO!')}});
-Kit.fit(cv,W,H);hud();draw();requestAnimationFrame(loop);
+resize();hud();draw();requestAnimationFrame(loop);
 </script>
 </body></html>

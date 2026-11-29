@@ -6,9 +6,9 @@
 <title>Rangeen Blocks</title>
 <meta name="description" content="Rangeen Blocks: a free colourful block puzzle with Endless, Challenge, Timed and Daily modes.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='13' height='13' rx='3' fill='%23ff5d73'/%3E%3Crect x='17' y='2' width='13' height='13' rx='3' fill='%23ffc233'/%3E%3Crect x='2' y='17' width='13' height='13' rx='3' fill='%232ec4b6'/%3E%3Crect x='17' y='17' width='13' height='13' rx='3' fill='%237b6cff'/%3E%3C/svg%3E">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="blocks.webmanifest">
 <meta name="theme-color" content="#141232">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="blocks-192.png">
 <style>
 :root{--bg:#141232;--bg2:#271d52;--panel:#211c48;--cell:#2d2860;--line:#443d82;--text:#f6f4ff;--muted:#aaa5d6;--accent:#ffc233;--accent-text:#2a1b00;color-scheme:dark}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f2ff;--bg2:#ffeaf2;--panel:#fff;--cell:#e9e6fa;--line:#d6d1f2;--text:#1d1940;--muted:#625d8c;color-scheme:light}}
@@ -111,6 +111,8 @@ ul{text-align:left;padding-left:20px;font-size:.88rem;line-height:1.55;margin:0 
   <button class="btn" data-mode="challenge">🔥 Challenge<small id="subChallenge"></small></button>
   <button class="btn" data-mode="timed">⏱️ Timed<small id="subTimed"></small></button>
   <button class="btn" data-mode="daily">📅 Daily Puzzle<small id="subDaily"></small></button>
+  <button class="btn" id="instBtn">⬇️ Install this game</button>
+  <p id="instHelp" hidden></p>
   <a class="btn" href="./?home" style="text-align:center;text-decoration:none;color:inherit">🎮 More games</a>
   <div class="two"><button class="btn" id="howBtn">❓ How to play</button><button class="btn" id="homeSet">⚙️ Settings</button></div>
 </div></section>
@@ -522,6 +524,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 applyCfg();sizeBoard();showHome();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
+</script>
+<script>
+(()=>{const b=document.getElementById('instBtn'),h=document.getElementById('instHelp');let ask=null;
+try{const r=JSON.parse(localStorage.getItem('cc_recent'))||[];localStorage.setItem('cc_recent',JSON.stringify(['blocks',...r.filter(i=>i!=='blocks')].slice(0,4)))}catch(e){}
+if(matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||document.referrer.indexOf('android-app://')===0)b.hidden=true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e});
+b.onclick=()=>{if(ask){const p=ask;ask=null;p.prompt();return}h.hidden=false;h.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'In Safari tap Share, then "Add to Home Screen".':'Open your browser menu (⋮) and choose "Install app" or "Add to Home screen".'};
+if(/[?&]install/.test(location.search))b.classList.add('main')})();
 </script>
 </body>
 </html>

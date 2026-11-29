@@ -1,0 +1,28 @@
+{
+ "id": "./balloons.html",
+ "name": "Balloon Pop",
+ "short_name": "Balloon Pop",
+ "description": "Balloon Pop by CyberCraft Games",
+ "start_url": "balloons.html",
+ "scope": "balloons.html",
+ "display": "standalone",
+ "background_color": "#0b0d27",
+ "theme_color": "#0b0d27",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "balloons-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "balloons-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}

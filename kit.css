@@ -29,3 +29,25 @@ button,.ico{font:inherit;color:inherit;cursor:pointer;border:0;text-decoration:n
 canvas.world{border-radius:16px;border:1px solid #414aa0;touch-action:none;flex:none}
 @media (max-height:700px){.ing{font-size:.62rem}.stats .stat{padding:3px 2px}.stat b{font-size:1.05rem}.app{gap:7px}#keys button{height:42px}#face{display:none}#plots{max-width:min(100%,38vh)}.pads button{height:52px}}
 #health,#hearts{display:block;font-size:.72rem;white-space:nowrap;line-height:1.9}
+
+/* full-screen games: top buttons and controls sit on top of the game */
+.app.full{position:relative;max-width:none;padding:0;gap:0;overflow:hidden}
+.app.full #stage{position:absolute;inset:0;gap:0}
+.app.full canvas.fill{position:absolute;inset:0;width:100%;height:100%}
+.app.full .top{position:absolute;z-index:5;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));pointer-events:none}
+.app.full .top>*{pointer-events:auto}.app.full .title{visibility:hidden}.app.full .ico{background:rgba(10,12,40,.65)}
+.app.full .stats{position:absolute;z-index:6;top:calc(8px + env(safe-area-inset-top));left:60px;right:112px;max-width:340px;margin:auto;gap:5px;pointer-events:none}
+.app.full .stat{height:44px;padding:3px 1px;background:rgba(10,12,40,.65);min-width:0}.app.full .stat:nth-child(2){display:none}
+.app.full .stat span{font-size:.55rem}.app.full .stat b{display:block;font-size:1rem;line-height:1.25;white-space:nowrap}
+.app.full #health,.app.full #hearts{font-size:.68rem;line-height:1.7}
+.app.full #hint{position:absolute;z-index:4;top:calc(60px + env(safe-area-inset-top));left:50%;translate:-50%;white-space:nowrap;background:rgba(10,12,40,.65);color:#fff;padding:3px 12px;border-radius:99px;pointer-events:none}
+.app.full.nohint #hint{display:none}
+.ctl{position:absolute;z-index:6;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;padding:0 calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+body:not(.touch) .ctl{display:none}
+.stick{width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none}
+.stick i{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.65);box-shadow:0 2px 12px rgba(0,0,0,.45);pointer-events:none}
+.acts{display:flex;gap:12px;align-items:flex-end;margin-left:auto}
+.act{width:84px;height:84px;border-radius:50%;background:rgba(15,18,60,.6);border:2px solid rgba(255,255,255,.6);color:#fff;font-weight:900;font-size:.85rem;pointer-events:auto;touch-action:none;padding:0}
+.act.small{width:64px;height:64px}.act.down{background:rgba(0,224,255,.65);transform:scale(.93)}
+.kbd{position:absolute;z-index:4;bottom:10px;left:50%;translate:-50%;white-space:nowrap;background:rgba(10,12,40,.75);border-radius:99px;padding:7px 16px;font-size:.8rem;pointer-events:none}
+body.touch .kbd,body.touch .kb{display:none}.panel p.kb{color:#00e0ff;font-size:.85rem}

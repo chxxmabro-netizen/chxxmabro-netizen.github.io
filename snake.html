@@ -6,26 +6,27 @@
 <title>Neon Snake - CyberCraft Games</title>
 <meta name="description" content="Free neon snake game.">
 <link rel="icon" href="logo.png">
+<link rel="manifest" href="snake.webmanifest">
+<link rel="apple-touch-icon" href="snake-192.png">
+<meta name="theme-color" content="#0b0d27">
+<link rel="canonical" href="https://chxxmabro-netizen.github.io/snake.html">
 <link rel="stylesheet" href="kit.css">
 <style>
 canvas{background:#0b0e2c;border:2px solid #00c8e0;border-radius:14px;box-shadow:0 0 24px rgba(0,240,255,.25);touch-action:none}
-.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,50px);gap:7px;flex:none}
-.pad button{background:#1b1f52;border:1px solid #414aa0;border-radius:13px;font-size:1.3rem;touch-action:none}
 </style>
 </head>
 <body>
-<main class="app"><div id="stage"><canvas id="cv"></canvas>
-<div class="pad"><span></span><button data-d="0,-1">▲</button><button id="pause">⏸</button><button data-d="-1,0">◀</button><button data-d="0,1">▼</button><button data-d="1,0">▶</button></div></div></main>
+<main class="app"><div id="stage"><canvas id="cv"></canvas></div><div class="ctl"><div class="stick" id="stick"><i></i></div></div><div class="kbd">⌨️ Arrow keys or W A S D &nbsp;·&nbsp; P pause</div></main>
 <script src="kit.js"></script>
 <script>
 const N=17,cv=document.getElementById('cv'),x=cv.getContext('2d'),stage=document.getElementById('stage');
 let snake=[[8,8]],dir=[1,0],queue=[],food=[12,8],gold=null,timer=0,eaten=0,alive=false,size=300,level=1,walls=[];
-function resize(){size=Math.max(170,Math.floor(Math.min(stage.clientWidth-4,stage.clientHeight-125)));const d=devicePixelRatio||1;cv.style.width=cv.style.height=size+'px';cv.width=cv.height=size*d;x.setTransform(d,0,0,d,0,0);draw()}
+function resize(){const zone=document.body.classList.contains('touch')?150:48;stage.style.padding=`62px 0 ${zone}px`;size=Math.max(150,Math.floor(Math.min(stage.clientWidth-14,stage.clientHeight-62-zone-6)));const d=devicePixelRatio||1;cv.style.width=cv.style.height=size+'px';cv.width=cv.height=size*d;x.setTransform(d,0,0,d,0,0);draw()}
 const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
 const free=()=>{let p;do{p=[Math.random()*N|0,Math.random()*N|0]}while(snake.some(s=>same(s,p))||walls.some(w=>same(w,p))||same(p,food)||(gold&&same(p,gold.p)));return p};
 // each level adds walls (from level 3); the middle rows stay clear so there is always room to start
 function build(){walls=[];food=null;gold=null;const n=Math.min(Math.max(0,level-2)*2,22);let tries=0;while(walls.length<n&&tries++<500){const p=free();if(p[1]<6||p[1]>10)if(p[0]>0&&p[0]<N-1&&p[1]>0&&p[1]<N-1)walls.push(p)}food=free();document.getElementById('level').textContent=level;Kit.set('cc_lvl_snake',level)}
-function spawnSnake(len){snake=[];for(let i=0;i<len;i++)snake.push([Math.max(1,8-i),8]);dir=[1,0];queue=[];timer=0;alive=true;last=performance.now()+900;document.getElementById('pause').textContent='⏸'}
+function spawnSnake(len){snake=[];for(let i=0;i<len;i++)snake.push([Math.max(1,8-i),8]);dir=[1,0];queue=[];timer=0;alive=true;last=performance.now()+900}
 function dot(p,color,k){const u=size/N;x.fillStyle=color;x.shadowColor=color;x.shadowBlur=12;x.beginPath();x.roundRect(p[0]*u+u*(1-k)/2,p[1]*u+u*(1-k)/2,u*k,u*k,u*.3);x.fill();x.shadowBlur=0}
 function draw(){const u=size/N;x.clearRect(0,0,size,size);x.fillStyle='rgba(120,130,255,.07)';for(let i=0;i<N;i++)for(let j=0;j<N;j++)if((i+j)%2)x.fillRect(i*u,j*u,u,u);
   walls.forEach(w=>dot(w,'#5a63c8',.96));dot(food,'#ff2bd6',.72);if(gold)dot(gold.p,'#ffc233',.9);
@@ -42,15 +43,14 @@ function step(){
 }
 let last=0;
 function loop(t){requestAnimationFrame(loop);if(!alive||Kit.paused||timer){last=t;return}if(t-last>Math.max(80,175-level*8-(eaten%6)*3)){last=t;step()}}
-function turn(d){if(!alive||Kit.paused)return;if(timer){timer=0;document.getElementById('pause').textContent='⏸'}const cur=queue.length?queue[queue.length-1]:dir;if(queue.length<3&&!(d[0]===-cur[0]&&d[1]===-cur[1])&&!(d[0]===cur[0]&&d[1]===cur[1]))queue.push(d)}
-document.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();turn(b.dataset.d.split(',').map(Number))}));
-document.getElementById('pause').onclick=e=>{timer=timer?0:1;e.currentTarget.textContent=timer?'▶':'⏸'};
+function turn(d){if(!alive||Kit.paused)return;const cur=queue.length?queue[queue.length-1]:dir;if(queue.length<3&&!(d[0]===-cur[0]&&d[1]===-cur[1])&&!(d[0]===cur[0]&&d[1]===cur[1]))queue.push(d)}
+Kit.stick(document.getElementById('stick'),(dx,dy)=>{if(Math.hypot(dx,dy)>.45)turn(Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)])});
 addEventListener('keydown',e=>{const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];if(d){e.preventDefault();turn(d)}});
 let from=null;cv.addEventListener('pointerdown',e=>from=[e.clientX,e.clientY]);
 addEventListener('pointermove',e=>{if(!from)return;const dx=e.clientX-from[0],dy=e.clientY-from[1];if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;turn(Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)]);from=[e.clientX,e.clientY]});
 addEventListener('pointerup',()=>from=null);addEventListener('pointercancel',()=>from=null);
 addEventListener('resize',resize);
-Kit.init({id:'snake',retry:true,name:'Neon Snake',extra:[['level','Level']],help:'Swipe, use the arrows or your keyboard. Eat 6 pieces of food to finish a level. Avoid walls and your own tail.',
+Kit.init({id:'snake',full:true,keys:'Arrow keys or W A S D',retry:true,name:'Neon Snake',extra:[['level','Level']],help:'Use the joystick or swipe. Eat 6 pieces of food to finish a level. Avoid walls and your own tail.',
   resume(){const l=Kit.get('cc_lvl_snake',1);return l>1?'Continue Level '+l:null},
   start(saved){level=saved?Kit.get('cc_lvl_snake',1):1;eaten=0;spawnSnake(3);build();draw()},
   revive(){spawnSnake(Math.min(snake.length,7));gold=null;if(snake.some(s=>same(s,food)))food=free();draw();Kit.toast('❤️ GO!')}});

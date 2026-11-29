@@ -6,15 +6,19 @@
 <title>Parking Master - CyberCraft Games</title>
 <meta name="description" content="Free car parking simulator game with endless levels.">
 <link rel="icon" href="logo.png">
+<link rel="manifest" href="parking.webmanifest">
+<link rel="apple-touch-icon" href="parking-192.png">
+<meta name="theme-color" content="#0b0d27">
+<link rel="canonical" href="https://chxxmabro-netizen.github.io/parking.html">
 <link rel="stylesheet" href="kit.css">
 <style></style>
 </head>
 <body>
-<main class="app"><div id="stage"><canvas id="cv" class="world"></canvas><div class="pads"><button id="l">◀</button><button id="r">▶</button><button id="down">▼ R</button><button id="up">▲ GAS</button></div></div><div id="hint"></div></main>
+<main class="app"><div id="stage"><canvas id="cv" class="fill"></canvas></div><div id="hint"></div><div class="ctl"><div class="stick" id="stick"><i></i></div><div class="acts"><button class="act small" id="down">▼ R</button><button class="act" id="up">▲ GAS</button></div></div><div class="kbd">⌨️ ↑ drive &nbsp;·&nbsp; ↓ reverse &nbsp;·&nbsp; ← → steer &nbsp;·&nbsp; P pause</div></main>
 <script src="kit.js"></script>
 <script>
 const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=360,H=520,L=62,Wd=34;
-let car,obs=[],spot,level=1,health=3,keys={},alive=false,last=0,still=0,hurt=0,time=0;
+let V,jx=0,car,obs=[],spot,level=1,health=3,keys={},alive=false,last=0,still=0,hurt=0,time=0;
 const rnd=n=>Math.random()*n|0;
 const corners=(o)=>{const c=Math.cos(o.a),s=Math.sin(o.a);return[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,j])=>[o.x+c*i*o.l/2-s*j*o.w/2,o.y+s*i*o.l/2+c*j*o.w/2])};
 function hit(A,B){for(const P of[A,B])for(let i=0;i<4;i++){const[ax,ay]=P[i],[bx,by]=P[(i+1)%4],nx=by-ay,ny=ax-bx,pr=Q=>Q.map(p=>p[0]*nx+p[1]*ny);const a=pr(A),b=pr(B);if(Math.max(...a)<Math.min(...b)||Math.max(...b)<Math.min(...a))return false}return true}
@@ -31,7 +35,7 @@ function drawCar(o,col,me){x.save();x.translate(o.x,o.y);x.rotate(o.a);x.fillSty
   x.fillStyle='#0c0c14';for(const[a,b]of[[-22,-19],[12,-19],[-22,13],[12,13]]){x.save();x.translate(a+6,b+3);if(me&&a>0)x.rotate(o.st);x.fillRect(-7,-3.5,14,7);x.restore()}
   x.fillStyle=col;x.beginPath();x.roundRect(-L/2,-Wd/2,L,Wd,9);x.fill();x.fillStyle='#17233f';x.beginPath();x.roundRect(4,-13,13,26,4);x.fill();x.beginPath();x.roundRect(-22,-12,9,24,3);x.fill();
   x.fillStyle='rgba(255,255,255,.25)';x.fillRect(-12,-14,15,28);x.fillStyle='#fff6a8';x.fillRect(L/2-4,-14,4,7);x.fillRect(L/2-4,7,4,7);x.fillStyle='#ff3040';x.fillRect(-L/2,-14,3,7);x.fillRect(-L/2,7,3,7);x.restore()}
-function draw(){x.fillStyle='#2f3346';x.fillRect(0,0,W,H);x.strokeStyle='#e8ecff';x.lineWidth=2.5;for(const y of[6,404])for(let i=0;i<=5;i++){x.beginPath();x.moveTo(8+i*69,y);x.lineTo(8+i*69,y+110);x.stroke()}
+function draw(){if(!V)return;x.fillStyle='#1b1e2b';x.fillRect(V.x,V.y,V.w,V.h);x.fillStyle='#2f3346';x.fillRect(0,0,W,H);x.strokeStyle='#59608f';x.lineWidth=3;x.strokeRect(0,0,W,H);x.strokeStyle='#e8ecff';x.lineWidth=2.5;for(const y of[6,404])for(let i=0;i<=5;i++){x.beginPath();x.moveTo(8+i*69,y);x.lineTo(8+i*69,y+110);x.stroke()}
   x.setLineDash([16,14]);x.strokeStyle='#ffd23f';x.beginPath();x.moveTo(0,260);x.lineTo(W,260);x.stroke();x.setLineDash([]);
   x.fillStyle=still>0?'rgba(46,230,168,.6)':'rgba(46,230,168,.28)';x.fillRect(spot.x+3,spot.y+3,spot.w-6,spot.h-6);x.strokeStyle='#2ee6a8';x.lineWidth=3;x.strokeRect(spot.x+3,spot.y+3,spot.w-6,spot.h-6);
   x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('P',spot.x+34,spot.y+66);
@@ -39,7 +43,7 @@ function draw(){x.fillStyle='#2f3346';x.fillRect(0,0,W,H);x.strokeStyle='#e8ecff
   if(car){x.globalAlpha=hurt>0&&(hurt*10|0)%2?.4:1;drawCar(car,'#00d5ff',true);x.globalAlpha=1}}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.033,(t-last)/1000||0);last=t;if(!alive||Kit.paused)return;time+=dt;hurt-=dt;
   const gas=(keys.up?1:0)-(keys.down?1:0);if(gas)car.v+=gas*(gas*car.v<0?190:80)*dt;else car.v-=Math.sign(car.v)*Math.min(Math.abs(car.v),110*dt);car.v=Math.max(-55,Math.min(85,car.v));
-  const want=((keys.r?1:0)-(keys.l?1:0))*.62;car.st+=(want-car.st)*Math.min(1,dt*9);
+  const want=(((keys.r?1:0)-(keys.l?1:0))||(Math.abs(jx)>.12?jx:0))*.62;car.st+=(want-car.st)*Math.min(1,dt*9);
   const old={x:car.x,y:car.y,a:car.a};car.a+=car.v/42*Math.tan(car.st)*dt;car.x+=Math.cos(car.a)*car.v*dt;car.y+=Math.sin(car.a)*car.v*dt;
   const me=corners(car),out=me.some(([a,b])=>a<0||b<0||a>W||b>H);
   if(out||obs.some(o=>Math.hypot(o.x-car.x,o.y-car.y)<75&&hit(me,corners(o)))){Object.assign(car,old);const impact=Math.abs(car.v);car.v=-car.v*.35;
@@ -47,14 +51,14 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.033,(t-last)/100
   const inside=corners(car).every(([a,b])=>a>spot.x&&a<spot.x+spot.w&&b>spot.y&&b<spot.y+spot.h);
   if(inside&&Math.abs(car.v)<6){still+=dt;if(still>.7){alive=false;const b=100+health*50+Math.max(0,Math.round(60-time))*5;Kit.setScore(Kit.score+b);Kit.set('cc_lvl_parking',level+1);draw();Kit.levelDone(level,health===3?3:health,`Perfect parking! +${b}`,()=>{level++;newLevel()});return}}else still=0;
   draw()}
-for(const id of['l','r','up','down'])Kit.hold(document.getElementById(id),v=>keys[id]=v);
+for(const id of['up','down'])Kit.hold(document.getElementById(id),v=>keys[id]=v);Kit.stick(document.getElementById('stick'),dx=>jx=dx);
 const KEY={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'up',ArrowDown:'down',a:'l',d:'r',w:'up',s:'down'};
 addEventListener('keydown',e=>{if(KEY[e.key]){e.preventDefault();keys[KEY[e.key]]=true}});addEventListener('keyup',e=>{if(KEY[e.key])keys[KEY[e.key]]=false});addEventListener('blur',()=>keys={});
-addEventListener('resize',()=>{Kit.fit(cv,W,H);if(spot)draw()});
-Kit.init({id:'parking',retry:true,name:'Parking Master',extra:[['level','Level'],['health','Health']],help:'Hold ▲ to drive, ▼ to brake or reverse, ◀ ▶ to steer. Park fully inside the green box without bumping. Endless levels!',
+function resize(){V=Kit.screen(cv,W,H);if(spot)draw()}addEventListener('resize',resize);
+Kit.init({id:'parking',full:true,keys:'↑ drive · ↓ reverse · ← → steer',retry:true,name:'Parking Master',extra:[['level','Level'],['health','Health']],help:'Drive with GAS, brake or reverse with R, and steer left or right. Park fully inside the green box without bumping. Endless levels!',
   resume(){const l=Kit.get('cc_lvl_parking',1);return l>1?'Continue Level '+l:null},
   start(saved){level=saved?Kit.get('cc_lvl_parking',1):1;keys={};newLevel();draw()},
   revive(){health=3;keys={};reset();still=0;alive=true;hud();draw();Kit.toast('❤️ GO!')}});
-Kit.fit(cv,W,H);newLevel();alive=false;draw();requestAnimationFrame(loop);
+document.querySelector('.app').classList.add('nohint');level=Kit.get('cc_lvl_parking',1);newLevel();alive=false;resize();requestAnimationFrame(loop);
 </script>
 </body></html>

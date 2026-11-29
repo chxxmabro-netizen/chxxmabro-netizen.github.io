@@ -6,25 +6,29 @@
 <title>Moon Lander - CyberCraft Games</title>
 <meta name="description" content="Free rocket landing flight simulator game.">
 <link rel="icon" href="logo.png">
+<link rel="manifest" href="lander.webmanifest">
+<link rel="apple-touch-icon" href="lander-192.png">
+<meta name="theme-color" content="#0b0d27">
+<link rel="canonical" href="https://chxxmabro-netizen.github.io/lander.html">
 <link rel="stylesheet" href="kit.css">
 <style></style>
 </head>
 <body>
-<main class="app"><div id="stage"><canvas id="cv" class="world"></canvas><div class="pads"><button id="l">◀</button><button id="up">▲ ENGINE</button><button id="r">▶</button></div></div><div id="hint">Land softly on the green pad.</div></main>
+<main class="app"><div id="stage"><canvas id="cv" class="fill"></canvas></div><div id="hint"></div><div class="ctl"><div class="stick" id="stick"><i></i></div><div class="acts"><button class="act" id="up">▲ ENGINE</button></div></div><div class="kbd">⌨️ ↑ / Space engine &nbsp;·&nbsp; ← → move &nbsp;·&nbsp; P pause</div></main>
 <script src="kit.js"></script>
 <script>
 const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=360,H=520;
-let s,ground=[],pad,wind=0,level=1,keys={},alive=false,last=0,bits=[];
-const stars=Array.from({length:70},()=>[Math.random()*W,Math.random()*H*.75,Math.random()*1.6+.4]);
+let V,jx=0,s,ground=[],pad,wind=0,level=1,keys={},alive=false,last=0,bits=[];
+const stars=Array.from({length:240},()=>[Math.random()*1300-470,Math.random()*H*1.1-100,Math.random()*1.6+.4]);
 function newLevel(){const pw=Math.max(54,110-level*5),px=20+Math.random()*(W-40-pw),py=420+Math.random()*60;pad={x:px,w:pw,y:py};ground=[];
   for(let i=0;i<=360;i+=12)ground.push(i>=px-6&&i<=px+pw+6?py:430+Math.sin(i*.05+level)*28+Math.random()*Math.min(70,20+level*6)-Math.min(60,level*6)*Math.sin(i*.021+level*2));
   wind=level<3?0:(Math.random()<.5?-1:1)*Math.min(7,level-2);spawn();alive=true;Kit.set('cc_lvl_lander',level);hud()}
 function spawn(){s={x:pad.x+pad.w/2<W/2?W-50:50,y:50,vx:0,vy:6,fuel:100};bits=[]}
 function gy(px){const i=Math.max(0,Math.min(29,px/12|0)),f=px/12-i;if(px>=pad.x&&px<=pad.x+pad.w)return pad.y;return ground[i]+(ground[i+1]-ground[i])*f}
 function hud(){document.getElementById('level').textContent=level;document.getElementById('fuel').textContent=Math.ceil(s.fuel)+'%'}
-function draw(){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#03041a');g.addColorStop(1,'#241a52');x.fillStyle=g;x.fillRect(0,0,W,H);x.fillStyle='#fff';for(const[a,b,r]of stars){x.globalAlpha=.4+r/3;x.fillRect(a,b,r,r)}x.globalAlpha=1;
+function draw(){if(!V||!s)return;const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#03041a');g.addColorStop(1,'#241a52');x.fillStyle=g;x.fillRect(V.x,V.y,V.w,V.h);x.fillStyle='#fff';for(const[a,b,r]of stars){x.globalAlpha=.4+r/3;x.fillRect(a,b,r,r)}x.globalAlpha=1;
   x.fillStyle='#3da9fc';x.beginPath();x.arc(60,95,30,0,7);x.fill();x.fillStyle='#2ee6a8';x.beginPath();x.arc(50,86,11,0,7);x.arc(74,105,8,0,7);x.fill();
-  x.fillStyle='#8c8fa8';x.beginPath();x.moveTo(0,H);ground.forEach((y,i)=>x.lineTo(i*12,y));x.lineTo(W,H);x.fill();x.fillStyle='#6a6d86';for(let i=0;i<9;i++){x.beginPath();x.ellipse(20+i*43,505-(i%3)*9,13,5,0,0,7);x.fill()}
+  x.fillStyle='#8c8fa8';x.beginPath();x.moveTo(V.x,V.y+V.h);x.lineTo(V.x,ground[0]);ground.forEach((y,i)=>x.lineTo(i*12,y));x.lineTo(V.x+V.w,ground[30]);x.lineTo(V.x+V.w,V.y+V.h);x.fill();if(V.w>W+8){x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2;x.setLineDash([6,10]);for(const a of[0,W]){x.beginPath();x.moveTo(a,0);x.lineTo(a,H-120);x.stroke()}x.setLineDash([])}x.fillStyle='#6a6d86';for(let i=0;i<9;i++){x.beginPath();x.ellipse(20+i*43,505-(i%3)*9,13,5,0,0,7);x.fill()}
   x.fillStyle='#2ee6a8';x.fillRect(pad.x,pad.y-5,pad.w,7);x.fillStyle=(performance.now()/400|0)%2?'#fff':'#ff4d6d';x.fillRect(pad.x,pad.y-11,5,6);x.fillRect(pad.x+pad.w-5,pad.y-11,5,6);
   for(const p of bits){x.globalAlpha=Math.max(0,p.life*2);x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,3,0,7);x.fill()}x.globalAlpha=1;
   if(s.dead)return;x.save();x.translate(s.x,s.y);x.strokeStyle='#cfd3ff';x.lineWidth=3;x.beginPath();x.moveTo(-9,6);x.lineTo(-17,18);x.moveTo(9,6);x.lineTo(17,18);x.stroke();
@@ -35,22 +39,22 @@ function boom(){s.dead=true;for(let i=0;i<60;i++)bits.push({x:s.x,y:s.y,vx:(Math
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(.033,(t-last)/1000||0);last=t;if(!pad||Kit.paused)return;
   bits.forEach(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt});bits=bits.filter(p=>p.life>0);
   if(alive){s.vy+=20*dt;s.vx+=wind*.35*dt;
-    if(keys.up&&s.fuel>0){s.vy-=48*dt;s.fuel-=11*dt;flame(s.x,s.y+15,0,90)}
-    for(const[k,d]of[['l',-1],['r',1]])if(keys[k]&&s.fuel>0){s.vx+=d*28*dt;s.fuel-=4*dt;flame(s.x-d*14,s.y,-d*80,0)}
+    const L=keys.l||jx<-.3,Rr=keys.r||jx>.3;if(keys.up&&s.fuel>0){s.vy-=48*dt;s.fuel-=11*dt;flame(s.x,s.y+15,0,90)}
+    for(const[k,d]of[[L,-1],[Rr,1]])if(k&&s.fuel>0){s.vx+=d*28*dt;s.fuel-=4*dt;flame(s.x-d*14,s.y,-d*80,0)}
     s.fuel=Math.max(0,s.fuel);s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.x<18||s.x>W-18){s.x=Math.max(18,Math.min(W-18,s.x));s.vx=0}if(s.y<24){s.y=24;s.vy=Math.max(0,s.vy)}
     const feet=s.y+18,onPad=s.x-15>=pad.x&&s.x+15<=pad.x+pad.w;
     if(onPad&&feet>=pad.y-5){alive=false;if(s.vy<34&&Math.abs(s.vx)<16){s.y=pad.y-23;const b=150+Math.round(s.fuel)*4;Kit.setScore(Kit.score+b);Kit.set('cc_lvl_lander',level+1);Kit.levelDone(level,s.fuel>50?3:s.fuel>20?2:1,`Soft landing! +${b}`,()=>{level++;newLevel()})}else fail('Landed too fast')}
     else if([-15,0,15].some(o=>feet>=gy(s.x+o)))fail('Crashed on the rocks');hud()}
   draw()}
 function fail(why){alive=false;boom();Kit.buzz(200);Kit.tone(80,.5,0,'sawtooth',.35);Kit.over(why,`You reached level ${level}.`)}
-for(const id of['l','r','up'])Kit.hold(document.getElementById(id),v=>keys[id]=v);
+Kit.hold(document.getElementById('up'),v=>keys.up=v);Kit.stick(document.getElementById('stick'),dx=>jx=dx);
 const KEY={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'up',a:'l',d:'r',w:'up',' ':'up'};
 addEventListener('keydown',e=>{if(KEY[e.key]){e.preventDefault();keys[KEY[e.key]]=true}});addEventListener('keyup',e=>{if(KEY[e.key])keys[KEY[e.key]]=false});addEventListener('blur',()=>keys={});
-addEventListener('resize',()=>Kit.fit(cv,W,H));
-Kit.init({id:'lander',retry:true,name:'Moon Lander',extra:[['level','Level'],['fuel','Fuel']],help:'Fire ▲ ENGINE to slow down and ◀ ▶ to move sideways. Touch the green pad gently. Save fuel for more stars!',
+function resize(){V=Kit.screen(cv,W,H);draw()}addEventListener('resize',resize);
+Kit.init({id:'lander',full:true,keys:'↑ or Space engine · ← → move',retry:true,name:'Moon Lander',extra:[['level','Level'],['fuel','Fuel']],help:'Fire the engine to slow down and steer sideways. Touch the green pad gently. Save fuel for more stars!',
   resume(){const l=Kit.get('cc_lvl_lander',1);return l>1?'Continue Level '+l:null},
   start(saved){level=saved?Kit.get('cc_lvl_lander',1):1;keys={};newLevel()},
   revive(){keys={};spawn();alive=true;hud();Kit.toast('❤️ GO!')}});
-Kit.fit(cv,W,H);newLevel();alive=false;requestAnimationFrame(loop);
+document.querySelector('.app').classList.add('nohint');level=Kit.get('cc_lvl_lander',1);newLevel();alive=false;resize();requestAnimationFrame(loop);
 </script>
 </body></html>

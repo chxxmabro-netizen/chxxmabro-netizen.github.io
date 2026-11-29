@@ -1,0 +1,28 @@
+{
+ "id": "./farm.html",
+ "name": "Happy Farm",
+ "short_name": "Happy Farm",
+ "description": "Happy Farm by CyberCraft Games",
+ "start_url": "farm.html",
+ "scope": "farm.html",
+ "display": "standalone",
+ "background_color": "#0b0d27",
+ "theme_color": "#0b0d27",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "farm-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "farm-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
