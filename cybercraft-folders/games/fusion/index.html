@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Number Fusion - CyberCraft Games</title>
+<meta name="description" content="Merge matching numbers to reach 2048.">
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/kit.css">
+<style>
+#bd{position:relative;background:#171a42;border:1px solid #414aa0;border-radius:18px;touch-action:none}
+.slot,.tile{position:absolute;left:0;top:0;border-radius:12px}
+.slot{background:#242862}
+.tile{display:flex;align-items:center;justify-content:center;font-weight:900;transition:transform .12s ease;box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -4px 0 rgba(0,0,0,.2)}
+.tile.new{animation:born .18s}.tile.pop{animation:pop .2s}
+@keyframes born{from{scale:.2}}@keyframes pop{50%{scale:1.18}}
+</style>
+</head>
+<body>
+<main class="app"><div id="stage"><div id="bd"></div><button class="btn" id="undo" style="max-width:190px;flex:none;margin:0">↩️ Undo</button></div><div id="hint">Swipe or use arrow keys. Same numbers join together.</div></main>
+<script src="../assets/kit.js"></script>
+<script>
+const bd=document.getElementById('bd'),stage=document.getElementById('stage'),GAP=9;
+const COL={2:'#7ee8ff',4:'#5cc8ff',8:'#5c9bff',16:'#8f7bff',32:'#c05cff',64:'#ff4dd8',128:'#ff4d8d',256:'#ff6b5c',512:'#ff9a3d',1024:'#ffc233',2048:'#ffe94d'};
+let tiles=[],size=70,busy=false,won=false,over=false,run=0;
+const pos=(r,c)=>`translate(${GAP+c*(size+GAP)}px,${GAP+r*(size+GAP)}px)`;
+function show(t){t.el.style.width=t.el.style.height=size+'px';t.el.style.transform=pos(t.r,t.c);t.el.textContent=t.v;t.el.style.background=COL[t.v]||'#fff';t.el.style.color='#12103a';t.el.style.fontSize=size*(t.v<100?.46:t.v<1000?.38:.3)+'px'}
+function resize(){const s=Math.min(stage.clientWidth,stage.clientHeight-62,480);size=Math.floor((s-GAP*5-2)/4);bd.style.width=bd.style.height=(size*4+GAP*5+2)+'px';bd.querySelectorAll('.slot').forEach((e,i)=>{e.style.width=e.style.height=size+'px';e.style.transform=pos(i/4|0,i%4)});tiles.forEach(show)}
+function add(){const used=new Set(tiles.map(t=>t.r*4+t.c)),free=[...Array(16).keys()].filter(i=>!used.has(i));if(!free.length)return;const i=free[Math.random()*free.length|0],t={r:i/4|0,c:i%4,v:Math.random()<.9?2:4,el:document.createElement('div')};t.el.className='tile new';bd.appendChild(t.el);tiles.push(t);show(t)}
+let past=[];
+const snap=()=>({score:Kit.score,tiles:tiles.map(t=>[t.r,t.c,t.v])});
+const save=()=>Kit.set('cc_save_fusion',snap());
+function load(d){tiles.forEach(t=>t.el.remove());tiles=d.tiles.map(([r,c,v])=>{const t={r,c,v,el:document.createElement('div')};t.el.className='tile';bd.appendChild(t.el);show(t);return t});Kit.setScore(d.score);won=tiles.some(t=>t.v>=2048)}
+const at=(r,c)=>tiles.find(t=>t.r===r&&t.c===c&&!t.dead);
+function stuck(){if(tiles.length<16)return false;return !tiles.some(t=>[[0,1],[1,0]].some(([a,b])=>{const o=at(t.r+a,t.c+b);return o&&o.v===t.v}))}
+function move(dr,dc){
+  if(busy||over||Kit.paused)return;
+  const before=snap();
+  const order=[...tiles].sort((a,b)=>(b.r*dr+b.c*dc)-(a.r*dr+a.c*dc));let changed=false,gain=0;const merges=[];
+  tiles.forEach(t=>t.el.classList.remove('new','pop'));
+  for(const t of order){let r=t.r,c=t.c;while(true){const nr=r+dr,nc=c+dc;if(nr<0||nr>3||nc<0||nc>3)break;const o=at(nr,nc);if(!o){r=nr;c=nc;continue}if(o.v===t.v&&!o.merged){r=nr;c=nc;t.dead=true;o.merged=true;merges.push(o);gain+=t.v*2}break}
+    if(r!==t.r||c!==t.c){changed=true;t.r=r;t.c=c;t.el.style.transform=pos(r,c)}}
+  if(!changed)return;
+  busy=true;past.push(before);if(past.length>50)past.shift();const me=run;Kit.tone(gain?330+Math.min(gain,600):220,.08);
+  setTimeout(()=>{if(me!==run)return;
+    tiles.filter(t=>t.dead).forEach(t=>t.el.remove());tiles=tiles.filter(t=>!t.dead);
+    merges.forEach(t=>{t.v*=2;t.merged=false;show(t);t.el.classList.add('pop')});
+    if(gain){Kit.setScore(Kit.score+gain);Kit.buzz(12)}
+    const top=Math.max(0,...merges.map(t=>t.v));
+    if(top>=2048&&!won){won=true;Kit.confetti(150);Kit.play([523,659,784,1047]);Kit.popup('<h2>🏆 You made 2048!</h2><p>Brilliant! Keep going for an even bigger score.</p>',[['▶ Keep playing',Kit.close,true]])}
+    else if(top>=128){Kit.toast(top>=512?'🤯 '+top+'!':'🔥 '+top+'!');Kit.confetti(30)}
+    add();save();busy=false;if(stuck()){over=true;Kit.over('No moves left',`Biggest tile: ${Math.max(...tiles.map(t=>t.v))}`)}
+  },130);
+}
+addEventListener('keydown',e=>{const d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[e.key];if(d){e.preventDefault();move(...d)}});
+let from=null;stage.addEventListener('pointerdown',e=>from=[e.clientX,e.clientY]);
+addEventListener('pointerup',e=>{if(!from)return;const dx=e.clientX-from[0],dy=e.clientY-from[1];from=null;if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;Math.abs(dx)>Math.abs(dy)?move(0,Math.sign(dx)):move(Math.sign(dy),0)});
+addEventListener('pointercancel',()=>from=null);addEventListener('resize',resize);
+for(let i=0;i<16;i++){const d=document.createElement('div');d.className='slot';bd.appendChild(d)}
+document.getElementById('undo').addEventListener('click',()=>{if(busy||over||Kit.paused||!past.length)return;load(past.pop());save();Kit.tone(300,.1)});
+Kit.init({id:'fusion',name:'Number Fusion',help:'Swipe to slide all tiles. Equal numbers join into bigger ones. Reach 2048 and keep going! Undo is unlimited.',
+  resume(){const d=Kit.get('cc_save_fusion',null);return d&&d.score>0?'Continue ('+d.score+' points)':null},
+  start(saved){run++;tiles.forEach(t=>t.el.remove());tiles=[];past=[];busy=won=over=false;resize();const d=saved&&Kit.get('cc_save_fusion',null);if(d){load(d);if(stuck())revive()}else{add();add();save()}},
+  revive});
+function revive(){const low=[...tiles].sort((a,b)=>a.v-b.v).slice(0,Math.max(0,tiles.length-10));low.forEach(t=>t.el.remove());tiles=tiles.filter(t=>!low.includes(t));past=[];over=busy=false;save();Kit.toast('❤️ SPACE CLEARED!')}
+resize();
+</script>
+</body></html>
