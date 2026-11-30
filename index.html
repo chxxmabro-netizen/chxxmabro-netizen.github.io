@@ -26,8 +26,8 @@
 <h1 class="sitename">CyberCraft Games <span>Free online games to play and install</span></h1>
 
   <div class="hero">
-    <div><span class="tag">⭐ FEATURED GAME</span><h2>Rangeen Blocks</h2><p>Drag colourful blocks, clear lines and make big combos. Four game modes and three power-ups.</p><a class="play" href="blocks.html">▶ Play now</a></div>
-    <img src="blocks.jpg" alt="Rangeen Blocks game">
+    <div><span class="tag">🆕 NEW 3D GAME</span><h2>City Vlogger 3D</h2><p>An open city in 3D. Walk, ride a bike, drive a car, film vlogs, give gifts to fans and grow your channel. Works offline after the first load.</p><a class="play" href="vlogger.html">▶ Play now</a></div>
+    <img src="vlogger.jpg" alt="City Vlogger 3D open world game">
   </div>
   <div class="tools" id="games"><h2>All Games</h2><input id="search" type="search" placeholder="🔍 Search games" aria-label="Search games"><button class="chip on" data-cat="All">All</button><button class="chip" data-cat="Puzzle">Puzzle</button><button class="chip" data-cat="Arcade">Arcade</button><button class="chip" data-cat="Simulator">Simulator</button><button class="chip" data-cat="Fav">❤️ Favourites</button></div>
   <p id="recent"></p>
@@ -39,7 +39,7 @@
 <div class="dl"><button type="button" id="installBtn">⬇️ Install all games</button><a href="rangeen-blocks.apk" download>🤖 Rangeen Blocks APK (Android, 1 MB)</a></div>
 <p id="installHelp" hidden></p>
 <p><small>For the APK, Android may ask you to allow installs from your browser. Download it only from this website.</small></p></section>
-<section class="page"><h2 style="margin-top:0">About CyberCraft Games</h2><p>CyberCraft Games, also searched as Cyber Craft Game, is a website with free browser games: driving, parking, farming, cooking, space landing, block puzzle, match-3, number, snake and balloon games. Play instantly or install any game on your phone.</p></section>
+<section class="page"><h2 style="margin-top:0">About CyberCraft Games</h2><p>CyberCraft Games, also searched as Cyber Craft Game, is a website with free browser games: 3D open world vlogger simulator, driving, parking, farming, cooking, space landing, block puzzle, match-3, number, snake and balloon games. Play instantly or install any game on your phone.</p></section>
 <div class="cols3">
 <div class="box"><h3>♾️ Endless fun</h3>Levels keep coming, and you can continue after a game ends. Your level progress is saved on your device.</div>
 <div class="box"><h3>📱 Any screen</h3>Play with touch on your phone or tablet, or with a mouse and keyboard on your computer.</div>
@@ -56,7 +56,7 @@
 <footer>
 <div class="follow"></div>
 <div class="foot wrap">
-<div><h4>Games</h4><a href="blocks.html">Rangeen Blocks</a><a href="gems.html">Cyber Gems</a><a href="snake.html">Neon Snake</a><a href="fusion.html">Number Fusion</a><a href="balloons.html">Balloon Pop</a><a href="car.html">Highway Drive</a><a href="parking.html">Parking Master</a><a href="farm.html">Happy Farm</a><a href="burger.html">Burger Shop</a><a href="lander.html">Moon Lander</a></div>
+<div><h4>Games</h4><a href="vlogger.html">City Vlogger 3D</a><a href="blocks.html">Rangeen Blocks</a><a href="gems.html">Cyber Gems</a><a href="snake.html">Neon Snake</a><a href="fusion.html">Number Fusion</a><a href="balloons.html">Balloon Pop</a><a href="car.html">Highway Drive</a><a href="parking.html">Parking Master</a><a href="farm.html">Happy Farm</a><a href="burger.html">Burger Shop</a><a href="lander.html">Moon Lander</a></div>
 <div><h4>Company</h4><a href="about.html">About us</a><a href="contact.html">Contact</a><a href="how-to-play.html">How to play</a></div>
 <div><h4>Legal</h4><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a></div>
 </div>
@@ -67,6 +67,7 @@
 <script>
 // To add a new game, copy one line, change it, and upload its picture
 const GAMES=[
+ {name:'City Vlogger 3D',cat:'Simulator',url:'vlogger.html',pic:'vlogger',text:'New! Open city in 3D: ride, drive, film vlogs and grow your channel.',best:()=>0},
  {name:'Rangeen Blocks',cat:'Puzzle',url:'blocks.html',pic:'blocks',text:'Fill rows and columns to clear the board.',best:()=>Math.max(0,...Object.values(read('rb_bests')||{}))},
  {name:'Cyber Gems',cat:'Puzzle',url:'gems.html',pic:'gems',text:'Match 3 gems through endless levels.',best:()=>read('cc_best_gems')},
  {name:'Neon Snake',cat:'Arcade',url:'snake.html',pic:'snake',text:'Eat, grow and beat endless levels.',best:()=>read('cc_best_snake')},
