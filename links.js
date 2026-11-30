@@ -3,5 +3,5 @@
 window.CC_LINKS = {
   youtube: "https://www.youtube.com/@Cyber.CraftGames",    // example: "https://www.youtube.com/@YourHandle"
   instagram: "https://www.instagram.com/cybercraft.game/?hl=en",  // example: "https://www.instagram.com/yourname/"
-  email: "chxxmabro@gmail.com"       // a public email address for the Contact page
+  email: "twomindestudio01@gmail.com"       // a public email address for the Contact page
 };
