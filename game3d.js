@@ -167,7 +167,7 @@ addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.ke
   if(paused()){if(k==='Enter'){const b=$('panel').querySelector('.main');if(b)b.click()}return}
   if(k==='Enter'){audio();if(!e.repeat)ride();e.preventDefault();return}
   audio();input.keys[k]=true;if(k.startsWith('Arrow')||k===' ')e.preventDefault();if(e.repeat)return;
-  if(k===' '&&!hero.ride)jump();if(k==='j')hero.ride||attack('punch');if(k==='k')hero.ride||attack('kick');if(k==='e')ride();if(k==='f')act();if(k==='h')horn();if(k==='m')openMap();if(k==='q')openPhone();if(k==='c')openPhone('cheats');if(k==='v')nextView();if(k==='r'&&hero.ride)hop()});
+  if(k===' '&&!hero.ride)jump();if(k==='j')hero.ride||attack('punch');if(k==='k')hero.ride||attack('kick');if(k==='e')ride();if(k==='f')act();if(k==='g')nextGun();if(k>='1'&&k<='5')pickGun(+k-1);if(k==='h')horn();if(k==='m')openMap();if(k==='q')openPhone();if(k==='c')openPhone('cheats');if(k==='v')nextView();if(k==='r'&&hero.ride)hop()});
 addEventListener('keyup',e=>{input.keys[e.key.length===1?e.key.toLowerCase():e.key]=false});
 addEventListener('blur',clearInput);
 const VIEWS=['Normal','Close','Far','First person','Top'];
@@ -231,7 +231,7 @@ function bought(){if(mission.type==='grocery'){mission.got++;if(mission.got>=mis
 // what the yellow button does right now: [icon, label, function]
 function action(){const m=mission,g=goal();if(hero.down>0)return null;
   if(rec)return['⏹️','STOP',stopVlog];
-  if(!hero.ride&&inRange())return['🎯','FIRE',fire];if(hero.ride||busy)return null;
+  if(!hero.ride&&inRange())return[GUNS[save.gun].i,'FIRE',fire];if(hero.ride||busy)return null;
   if(g){if(m.type==='vlog'&&dist(g)<7)return['🎥','RECORD',()=>{busy={t:0,dur:m.dur,x:hero.x,z:hero.z,rec:true};tone(880,.1)}];
     if(m.type==='upload'&&dist(g)<6)return['⬆️','UPLOAD',()=>{busy={t:0,dur:m.dur,x:hero.x,z:hero.z,rec:false};tone(880,.1)}];
     if(m.type==='gift'&&dist(g)<3.4)return['🎁','GIFT',()=>{m.i++;play([660,880]);toast('🎉 Fan is happy!');if(m.i>=m.points.length)finish()}];
@@ -245,10 +245,29 @@ function talk(p){if(p.kind==='walk'){p.state='talk';p.t=3;p.anim=0}p.yaw=Math.at
 let sayT=0;function say(text,t=3){$('say').textContent=text;$('say').style.display='block';sayT=t}
 function act(){if(paused())return;const a=action();if(a)a[2]()}
 function cancel(){if(busy){busy=null;toast('Stopped')}}
-function fire(){if(cool>0)return;cool=.28;
-  let fx=Math.sin(camYaw),fz=Math.cos(camYaw),best=null,score=.86;for(const t of targets){if(t.down>0)continue;const dx=t.x-hero.x,dz=t.z-hero.z,d=Math.hypot(dx,dz),c=(dx*fx+dz*fz)/d;if(c>score&&d<45){score=c;best=[dx/d,dz/d,d]}}
+const GUNS={pistol:{n:'Pistol',i:'🔫',cool:.28,pel:1,spr:0,v:45,price:0,note:'Starter gun'},smg:{n:'SMG',i:'🔫',cool:.09,pel:1,spr:.05,v:52,price:900,note:'Very fast fire'},shotgun:{n:'Shotgun',i:'💥',cool:.75,pel:5,spr:.16,v:42,price:1500,note:'5 pellets at once'},rifle:{n:'Rifle',i:'🎯',cool:.16,pel:1,spr:.015,v:75,price:2500,note:'Fast and accurate'},sniper:{n:'Sniper',i:'🔭',cool:1.1,pel:1,spr:0,v:120,price:4000,note:'Hits from very far'}};
+if(!Array.isArray(save.guns))save.guns=['pistol'];if(!GUNS[save.gun])save.gun='pistol';if(!Array.isArray(save.secrets))save.secrets=[];
+function nextGun(d=1){const o=save.guns.filter(g=>GUNS[g]);if(!o.length)return;const i=o.indexOf(save.gun);save.gun=o[(i+d+o.length)%o.length];persist();toast(`${GUNS[save.gun].i} ${GUNS[save.gun].n} ready`,1.4);tone(500,.05)}
+function pickGun(n){const o=save.guns.filter(g=>GUNS[g]);if(o[n]){save.gun=o[n];persist();toast(`${GUNS[save.gun].i} ${GUNS[save.gun].n} ready`,1.4)}}
+function fire(){const G=GUNS[save.gun]||GUNS.pistol;if(cool>0)return;cool=G.cool;
+  let fx=Math.sin(camYaw),fz=Math.cos(camYaw),best=null,score=.86;for(const t of targets){if(t.down>0)continue;const dx=t.x-hero.x,dz=t.z-hero.z,d=Math.hypot(dx,dz),c=(dx*fx+dz*fz)/d;if(c>score&&d<(G.v>100?90:45)){score=c;best=[dx/d,dz/d,d]}}
   if(!best){let near=1e9;for(const t of targets){if(t.down>0)continue;const dx=t.x-hero.x,dz=t.z-hero.z,d=Math.hypot(dx,dz);if(d<near){near=d;best=[dx/d,dz/d,d]}}}
-  if(best){fx=best[0];fz=best[1];camYaw+=angle(Math.atan2(fx,fz)-camYaw)*.6;looked=0}hero.yaw=Math.atan2(fx,fz);hero.aim=.7;shots.push({x:hero.x+fx,y:1.5,z:hero.z+fz,vx:fx*45,vz:fz*45,vy:best?(1.95-1.5)/(best[2]/45):0,t:1.4});tone(720,.09,0,'square',.09)}
+  if(best){fx=best[0];fz=best[1];camYaw+=angle(Math.atan2(fx,fz)-camYaw)*.6;looked=0}hero.yaw=Math.atan2(fx,fz);hero.aim=.7;
+  for(let p=0;p<G.pel;p++){const a=Math.atan2(fx,fz)+(Math.random()-.5)*G.spr*2,dx=Math.sin(a),dz=Math.cos(a);shots.push({x:hero.x+dx,y:1.5,z:hero.z+dz,vx:dx*G.v,vz:dz*G.v,vy:best?(1.95-1.5)/(best[2]/G.v):0,t:G.v>100?2.2:1.4})}
+  tone(G.cool<.12?900:G.pel>1?160:720,.09,0,'square',.09);burst(hero.x+fx,1.5,hero.z+fz,[1,.85,.4],3,2)}
+
+// ---------- secrets: hidden spots with rewards ----------
+const SECRET_DEFS=[['range',34,26,'💰 Hidden stash behind the range','coins',400],['lake',-30,28,'🌸 Secret garden by the lake','subs',3000],['park',32,-30,'🧧 Lucky corner in the park','coins',250],['stunt',-34,-30,'🏆 Stunt legend spot','coins',600],['ground',30,30,'⚽ Secret goal','subs',2500],['gym',-30,30,'💪 Hidden training room','str',1],['police',32,-28,'🕵️ Evidence locker','gun','sniper'],['hospital',-32,-28,'💎 Rare diamond','coins',1000],['studio',34,28,'⭐ Golden spot','coins',500],['tech',-30,-30,'📡 Hidden signal','subs',4000]];
+const SECRETS=[];
+function freeSpot(x,z){for(let r=0;r<=14;r+=1.5)for(let a=0;a<6.3;a+=.7){const px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(!solidAt(px,.5,pz)&&!solidAt(px,1.5,pz)&&!solidAt(px+1.2,.8,pz)&&!solidAt(px-1.2,.8,pz)&&!solidAt(px,.8,pz+1.2)&&!solidAt(px,.8,pz-1.2))return[px,pz]}return null}
+SECRET_DEFS.forEach((d,i)=>{const p=P[d[0]];if(!p)return;const f=freeSpot(p.x+d[1],p.z+d[2]);if(f)SECRETS.push({id:i,x:f[0],z:f[1],name:d[3],kind:d[4],val:d[5]})});
+let secT=0;
+function checkSecrets(dt){secT-=dt;for(const s of SECRETS){if(save.secrets.includes(s.id))continue;const d=Math.hypot(hero.x-s.x,hero.z-s.z);
+  if(d<14&&secT<=0){burst(s.x,.6,s.z,[1,.9,.3],2,1.2)}
+  if(d<2.4){save.secrets.push(s.id);if(s.kind==='coins')save.coins+=s.val;else if(s.kind==='subs')save.subs+=s.val;else if(s.kind==='str')save.str=(save.str||0)+s.val;else if(s.kind==='gun'&&!save.guns.includes(s.val)){save.guns.push(s.val);save.gun=s.val}
+    const txt=s.kind==='coins'?`+${s.val} coins`:s.kind==='subs'?`+${fmt(s.val)} subscribers`:s.kind==='str'?'stronger punches':`free ${GUNS[s.val].n}!`;
+    persist();play([523,659,784,1047,1319]);burst(s.x,1,s.z,[1,.85,.2],40,5);toast(`SECRET ${save.secrets.length}/${SECRETS.length}: ${s.name} ${txt}`,4.5)}}
+  if(secT<=0)secT=.5}
 // vlogging with the phone
 function startVlog(){if(hero.ride){toast('Get off to film');return false}rec={t:0,subs:0};hero.emote=null;toast('🔴 Recording. Walk, dance, show the city!',2.6);return true}
 function stopVlog(){if(!rec)return;const bonus=Math.round(rec.subs*(save.cam?1.6:1));if(rec.t>3){save.video={subs:bonus,t:Math.round(rec.t)};persist();toast('🎬 Video saved. Upload it from your phone.',3)}else toast('Video too short');rec=null}
@@ -364,7 +383,7 @@ function updateNpc(p,dt){p.anim+=dt;p.cool-=dt;const dx=hero.x-p.x,dz=hero.z-p.z
   let[tx,tz]=walkPath(p.bx,p.bz,p.s);const off=Math.hypot(tx-p.x,tz-p.z);if(off<.8){p.s+=p.dir*1.1;[tx,tz]=walkPath(p.bx,p.bz,p.s)}move(tx,tz,off>4?3:p.speed);
   if(off>9){p.stuck=(p.stuck||0)+dt;if(p.stuck>6){p.x=tx;p.z=tz;p.stuck=0}}
   if(rec&&d<9&&Math.random()<dt*.25){p.state='wave';p.t=2.2;p.anim=0;rec.subs+=25}else if(Math.random()<dt*.012){p.state=pick(['idle','phone','talk']);p.t=rand(2,6);p.anim=0}}
-function update(dt){const slow=mods.slow;dt*=slow;clock+=dt;looked+=dt/slow;cool-=dt;hero.aim-=dt;hero.hurt-=dt;hero.energy-=dt;hero.comboT-=dt;if(hero.comboT<0)hero.combo=0;const k=input.keys;
+function update(dt){const slow=mods.slow;dt*=slow;checkSecrets(dt);clock+=dt;looked+=dt/slow;cool-=dt;hero.aim-=dt;hero.hurt-=dt;hero.energy-=dt;hero.comboT-=dt;if(hero.comboT<0)hero.combo=0;const k=input.keys;
   save.hour=(save.hour+dt*mods.timeRate/60)%24;
   let ix=((k.d||k.ArrowRight)?1:0)-((k.a||k.ArrowLeft)?1:0)||input.x,iy=((k.s||k.ArrowDown)?1:0)-((k.w||k.ArrowUp)?1:0)||input.y;
   if(mods.drunk){ix=cl(ix+Math.sin(clock*2.1)*.55,-1,1)}
@@ -543,9 +562,9 @@ addEventListener('resize',layout);cv.addEventListener('webglcontextlost',e=>{e.p
 function boot(){layout();document.body.classList.toggle('touch',touch);layout();populate();flow();startMission();
   set('cc_recent',['vlogger',...get('cc_recent',[]).filter(i=>i!=='vlogger')].slice(0,4));
   const begin=()=>{audio();if(touch)goFull();closePanel()};
-  const intro=()=>panel(`<h2>🎬 City Vlogger 3D</h2><p>A living open city: walk, run, flip, fight, drive, shop, use your phone, film vlogs, do stunts and try 300+ cheat codes. Endless levels. Works offline after the first load.</p>${touch?'<p>📱 Hold your phone sideways.</p>':'<p>⌨️ WASD move · mouse drag look · J punch · K kick · Enter or E: get in/out · F action · Q phone · C cheats</p>'}`,
+  const intro=()=>panel(`<h2>🎬 City Vlogger 3D</h2><p>A living open city: walk, run, flip, fight, drive, shop, use your phone, film vlogs, do stunts and try 300+ cheat codes. Endless levels. Press G or 1-5 to change weapon (buy at Gun Dealer in your phone Calls). Find the 10 hidden secrets! Works offline after the first load.</p>${touch?'<p>📱 Hold your phone sideways.</p>':'<p>⌨️ WASD move · mouse drag look · J punch · K kick · Enter or E: get in/out · F action · Q phone · C cheats</p>'}`,
     [[save.level>1?`▶ Continue: Level ${save.level}`:'▶ Play',begin,true],...(save.level>1?[['🔁 New game',()=>{Object.assign(save,{level:1,subs:0,coins:100,turbo:false,str:0,cam:false,garage:[],stats:{},video:null,hour:9.5});persist();resetPlace();startMission();begin()}]]:[]),['⬇️ Install (play offline)',install],['🏠 All games',home]]);
   if(/[?&]install/.test(location.search))panel('<h2>⬇️ Install City Vlogger 3D</h2><p>It gets its own icon, opens sideways and works offline.</p>',[['⬇️ Install this game',install,true],['▶ Play now',intro]]);else intro();
   requestAnimationFrame(loop);
   if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
-if(location.hash==='#test')window.__t={hero,spawnVehicle,nearVehicle};
+if(location.hash==='#test')window.__t={hero,spawnVehicle,nearVehicle,SECRETS,GUNS,save,fire,nextGun,pickGun,solidAt};
