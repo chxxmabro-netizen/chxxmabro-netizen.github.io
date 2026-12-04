@@ -102,5 +102,6 @@ const Kit=(()=>{
   // sharp canvas that fills the stage with a fixed logical size
   function fit(cv,w,h){const st=cv.parentElement;let used=0;[...st.children].forEach(c=>{if(c!==cv)used+=c.offsetHeight+10});
     const k=Math.max(.3,Math.min(st.clientWidth/w,(st.clientHeight-used)/h)),d=devicePixelRatio||1;cv.style.width=w*k+'px';cv.style.height=h*k+'px';cv.width=Math.round(w*k*d);cv.height=Math.round(h*k*d);cv.getContext('2d').setTransform(k*d,0,0,k*d,0,0)}
-  return{hold,fit,stick,screen,init,setScore,over,levelDone,get,set,popup,close,tone,play,buzz,confetti,toast,get score(){return score},get paused(){return document.hidden||$('overlay').classList.contains('show')}};
+  const coins={get:()=>get('cc_coins',0),add(n){set('cc_coins',Math.max(0,get('cc_coins',0)+n));const e=$('coins');if(e)e.textContent=get('cc_coins',0)}};
+  return{coins,hold,fit,stick,screen,init,setScore,over,levelDone,get,set,popup,close,tone,play,buzz,confetti,toast,get score(){return score},get paused(){return document.hidden||$('overlay').classList.contains('show')}};
 })();

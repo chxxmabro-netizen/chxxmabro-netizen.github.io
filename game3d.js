@@ -22,9 +22,11 @@ let R=null;try{R=E3.Renderer(cv)}catch(e){console.error(e)}
 if(!R){document.body.innerHTML='<p style="padding:30px">This phone cannot show these 3D graphics (WebGL 2). Update your browser, or <a style="color:#0ff" href="./?home">play our other games</a>.</p>';throw new Error('no webgl2')}
 // ---------- screen: always landscape, even when the phone is held upright ----------
 let W=800,H=400,turned=false,touch=matchMedia('(pointer: coarse)').matches;
+let RS=1,rsT=0,rsN=0;
+function dynRes(real){if(real<=0||real>.5)return;rsT+=real;rsN++;if(rsT<1.4)return;const f=rsN/rsT;rsT=rsN=0;let n=RS;if(f<46)n=Math.max(.5,RS*(f<30?.82:.92));else if(f>57&&RS<1)n=Math.min(1,RS*1.06);if(Math.abs(n-RS)>.01){RS=n;layout()}}
 function layout(){const w=innerWidth,h=innerHeight;turned=touch&&h>w;W=turned?h:w;H=turned?w:h;
   Object.assign(game.style,{width:W+'px',height:H+'px',transform:turned?`translate(${w}px,0) rotate(90deg)`:'none'});
-  game.classList.toggle('narrow',W<780);let d=Math.min(devicePixelRatio||1,cfg.low?.85:1.6);const px=W*H*d*d,max=cfg.low?7e5:1.7e6;if(px>max)d*=Math.sqrt(max/px);
+  game.classList.toggle('narrow',W<780);let d=Math.min(devicePixelRatio||1,cfg.low?.85:1.6);const px=W*H*d*d,max=cfg.low?7e5:1.7e6;if(px>max)d*=Math.sqrt(max/px);d*=RS;
   cv.width=Math.round(W*d);cv.height=Math.round(H*d);placeControls()}
 // screen point -> point inside the (possibly turned) game
 const local=e=>turned?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
@@ -163,6 +165,7 @@ addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.ke
   if(k==='p'||k==='Escape'){if($('map').classList.contains('show'))closeMap();else if(phoneOpen())closePhone();else if(paused()){if(mission.type!=='done')closePanel()}else settings();e.preventDefault();return}
   if(phoneOpen()){if(/^[0-9]$/.test(k)||k==='Enter'||k==='Backspace')keypad(k);else if(k==='q')closePhone();return}
   if(paused()){if(k==='Enter'){const b=$('panel').querySelector('.main');if(b)b.click()}return}
+  if(k==='Enter'){audio();if(!e.repeat)ride();e.preventDefault();return}
   audio();input.keys[k]=true;if(k.startsWith('Arrow')||k===' ')e.preventDefault();if(e.repeat)return;
   if(k===' '&&!hero.ride)jump();if(k==='j')hero.ride||attack('punch');if(k==='k')hero.ride||attack('kick');if(k==='e')ride();if(k==='f')act();if(k==='h')horn();if(k==='m')openMap();if(k==='q')openPhone();if(k==='c')openPhone('cheats');if(k==='v')nextView();if(k==='r'&&hero.ride)hop()});
 addEventListener('keyup',e=>{input.keys[e.key.length===1?e.key.toLowerCase():e.key]=false});
@@ -270,7 +273,7 @@ function settings(){
     [`👁️ Look speed: ${cfg.sens}  (tap +)`,()=>{cfg.sens=cfg.sens%6+1;saveCfg();settings()}],[`🎥 Camera: ${VIEWS[cfg.view]}`,()=>{nextView();settings()}],['🎮 Move / resize controls',()=>{closePanel();setTouch(true);document.body.classList.add('edit');['bAct','bHorn'].forEach(i=>$(i).classList.remove('off'))}],
     ['🗺️ Open map',()=>{closePanel();openMap()}],['📱 Phone',()=>{closePanel();openPhone()}],['🚑 Back to studio',()=>{resetPlace();closePanel()}],
     ['⛶ Full screen',goFull],['⬇️ Install (play offline)',install],['❓ How to play',help],['🏠 All games',home]])}
-function help(){panel(`<h2>❓ How to play</h2><p>Left stick: walk or drive. Drag the right side of the screen to look around.<br><b>PUNCH / KICK</b> to fight, <b>JUMP</b> twice for a flip.<br><b>RIDE</b> gets on any parked bike or car. While driving: <b>BRAKE</b>, <b>WHEELIE</b>, <b>NITRO</b>. In the air hold <b>FLIP</b> for a backflip and steer to spin.<br>The yellow button records, shops, talks and more. 📱 opens your phone (calls, vlog, camera, maps, <b>cheats</b>).<br>Computer: WASD, mouse drag, J punch, K kick, E ride, F action, Q phone, C cheats, V camera, M map.</p>`,[['⬅ Back',settings,true]])}
+function help(){panel(`<h2>❓ How to play</h2><p>Left stick: walk or drive. Drag the right side of the screen to look around.<br><b>PUNCH / KICK</b> to fight, <b>JUMP</b> twice for a flip.<br><b>RIDE</b> gets on any parked bike or car. While driving: <b>BRAKE</b>, <b>WHEELIE</b>, <b>NITRO</b>. In the air hold <b>FLIP</b> for a backflip and steer to spin.<br>The yellow button records, shops, talks and more. 📱 opens your phone (calls, vlog, camera, maps, <b>cheats</b>).<br>Computer: WASD, mouse drag, J punch, K kick, Enter or E: get in/out, F action, Q phone, C cheats, V camera, M map.</p>`,[['⬅ Back',settings,true]])}
 let askInstall=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();askInstall=e});
 function install(b){if(askInstall){askInstall.prompt();askInstall=null;return}b.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'Safari: Share → Add to Home Screen':'Browser menu ⋮ → Install app'}
 async function goFull(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(e){}}
@@ -524,6 +527,8 @@ function hud(dt){const g=gps||goal(),m=mission,inside=roomAt(hero.x,hero.z);
   show('foe',!!match);if(match){$('foe').querySelector('i').style.width=Math.max(0,boxer.hp/boxer.max*100)+'%'}
   const riding=!!hero.ride,edit=document.body.classList.contains('edit');
   const label=(id,icon,text)=>{const b=$(id);if(b.children[0].textContent!==icon)b.children[0].textContent=icon;if(b.children[1].textContent!==text)b.children[1].textContent=text};
+  {const el=$('enter'),car=!hero.ride&&hero.down<=0&&!paused()&&!inside&&nearVehicle(),out=hero.ride&&Math.abs(hero.ride.v)<=9&&!hero.ride.air;
+   if(car||out){const v=car||hero.ride,nm=MD.NAMES[v.kind]||'vehicle',icon=v.def.two?'🏍️':'🚗';el.innerHTML=touch?(car?`${icon} Tap <b>RIDE</b> to get in · ${nm}`:`Tap <b>RIDE</b> to get out`):(car?`${icon} Press <b>ENTER</b> to get in · ${nm}`:`Press <b>ENTER</b> to get out`);el.className='show'}else el.className=''}
   const a=action(),b=$('bAct');if(!edit){b.classList.toggle('off',!a);b.classList.toggle('show',!!a);if(a)label('bAct',a[0],a[1]);$('bHorn').classList.toggle('off',!riding)}
   const nv=!riding&&nearVehicle(),rb=$('bRide');rb.style.opacity=riding||nv?1:.45;label('bRide',riding?'🚶':nv&&!nv.def.two?'🚗':'🏍️',riding?'GET OFF':'RIDE');
   label('bJump',riding?'🛑':'⤴️',riding?'BRAKE':'JUMP');label('bPunch',riding?(hero.ride.air?'🔄':'🤸'):'👊',riding?(hero.ride.air?'FLIP':'WHEELIE'):'PUNCH');label('bKick',riding?'🔥':'🦵',riding?'NITRO':'KICK');label('bRun',riding?'⏫':'🏃',riding?'HOP':'RUN');
@@ -532,14 +537,15 @@ function hud(dt){const g=gps||goal(),m=mission,inside=roomAt(hero.x,hero.z);
 let lastT=0,saveT=0,fpsT=0,fpsN=0,fpsSkip=2;
 // if the first seconds of play are too slow, switch to smooth graphics once
 function autoQuality(real){if(cfg.auto||cfg.low||real<=0||real>1)return;if(fpsSkip>0){fpsSkip-=real;return}fpsT+=real;fpsN++;if(fpsT>6){cfg.auto=true;if(fpsN/fpsT<24){cfg.low=true;layout();crowd();flow();toast('🖼️ Smooth graphics on for speed (change in Settings)',3.5)}saveCfg()}}
-function loop(t){requestAnimationFrame(loop);const real=(t-lastT)/1000,dt=Math.min(.05,real||0);lastT=t;if(document.hidden)return;if(!paused())autoQuality(real);if(!paused()){update(dt);saveT+=dt;if(saveT>5){saveT=0;persist()}}ticks(dt);render(dt);hud(dt)}
+function loop(t){requestAnimationFrame(loop);const real=(t-lastT)/1000,dt=Math.min(.05,real||0);lastT=t;if(document.hidden)return;if(!paused()){autoQuality(real);dynRes(real)}if(!paused()){update(dt);saveT+=dt;if(saveT>5){saveT=0;persist()}}ticks(dt);render(dt);hud(dt)}
 addEventListener('resize',layout);cv.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()});addEventListener('pagehide',persist);
 // ---------- start ----------
 function boot(){layout();document.body.classList.toggle('touch',touch);layout();populate();flow();startMission();
   set('cc_recent',['vlogger',...get('cc_recent',[]).filter(i=>i!=='vlogger')].slice(0,4));
   const begin=()=>{audio();if(touch)goFull();closePanel()};
-  const intro=()=>panel(`<h2>🎬 City Vlogger 3D</h2><p>A living open city: walk, run, flip, fight, drive, shop, use your phone, film vlogs, do stunts and try 300+ cheat codes. Endless levels. Works offline after the first load.</p>${touch?'<p>📱 Hold your phone sideways.</p>':'<p>⌨️ WASD move · mouse drag look · J punch · K kick · E ride · F action · Q phone · C cheats</p>'}`,
+  const intro=()=>panel(`<h2>🎬 City Vlogger 3D</h2><p>A living open city: walk, run, flip, fight, drive, shop, use your phone, film vlogs, do stunts and try 300+ cheat codes. Endless levels. Works offline after the first load.</p>${touch?'<p>📱 Hold your phone sideways.</p>':'<p>⌨️ WASD move · mouse drag look · J punch · K kick · Enter or E: get in/out · F action · Q phone · C cheats</p>'}`,
     [[save.level>1?`▶ Continue: Level ${save.level}`:'▶ Play',begin,true],...(save.level>1?[['🔁 New game',()=>{Object.assign(save,{level:1,subs:0,coins:100,turbo:false,str:0,cam:false,garage:[],stats:{},video:null,hour:9.5});persist();resetPlace();startMission();begin()}]]:[]),['⬇️ Install (play offline)',install],['🏠 All games',home]]);
   if(/[?&]install/.test(location.search))panel('<h2>⬇️ Install City Vlogger 3D</h2><p>It gets its own icon, opens sideways and works offline.</p>',[['⬇️ Install this game',install,true],['▶ Play now',intro]]);else intro();
   requestAnimationFrame(loop);
   if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(location.hash==='#test')window.__t={hero,spawnVehicle,nearVehicle};

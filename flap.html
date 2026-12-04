@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Neon Flap - CyberCraft Games</title>
+<meta name="description" content="Free neon flappy game with levels, coins and stars.">
+<link rel="icon" href="logo.png">
+<link rel="manifest" href="flap.webmanifest">
+<link rel="apple-touch-icon" href="flap-192.png">
+<meta name="theme-color" content="#0b0d27">
+<link rel="canonical" href="https://chxxmabro-netizen.github.io/flap.html">
+<link rel="stylesheet" href="kit.css">
+<style>canvas{background:linear-gradient(#10163f,#2a1b5c);border:2px solid #00c8e0;border-radius:14px;touch-action:none;box-shadow:0 0 24px rgba(0,240,255,.25)}</style>
+</head>
+<body>
+<main class="app"><div id="stage"><canvas id="cv"></canvas></div><div id="hint">Tap, click or press Space to fly</div></main>
+<script src="kit.js"></script>
+<script>
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=360,H=540;
+let bird,pipes,coin,alive=false,level=1,passed=0,t=0,lastT=0,speed=120,spawnX=0,started=false;
+function fit(){Kit.fit(cv,W,H)}addEventListener('resize',fit);
+function reset(){bird={y:H/2,v:0};pipes=[];coin=[];passed=0;spawnX=W+60;started=false;speed=120+Math.min(level-1,12)*9;pipes.push(mk(W+120));alive=true;hud()}
+function mk(px){const gap=Math.max(120,170-level*3),top=60+Math.random()*(H-gap-120);return{x:px,top,gap,scored:false,coin:Math.random()<.6}}
+function hud(){document.getElementById('level').textContent=level;document.getElementById('hint').textContent=`Level ${level}: pass ${Math.min(passed,10)} / 10 gates`}
+function flap(){if(!alive)return;started=true;bird.v=-300;Kit.tone(520,.06)}
+addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='ArrowUp'){e.preventDefault();if(!Kit.paused)flap()}});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();flap()});
+function die(){alive=false;Kit.over('Crashed!',`Level ${level} · gates ${passed}/10`)}
+function step(dt){if(!started){bird.y=H/2+Math.sin(t*4)*6;return}
+  bird.v+=900*dt;bird.y+=bird.v*dt;if(bird.y<8||bird.y>H-8){die();return}
+  pipes.forEach(p=>{p.x-=speed*dt});
+  if(pipes[pipes.length-1].x<W-210)pipes.push(mk(W+40));
+  for(const p of pipes){const bx=90,r=12;if(bx+r>p.x&&bx-r<p.x+54&&(bird.y-r<p.top||bird.y+r>p.top+p.gap)){die();return}
+    if(p.coin&&!p.taken&&Math.abs(p.x+27-bx)<22&&Math.abs(bird.y-(p.top+p.gap/2))<26){p.taken=true;Kit.coins.add(1);Kit.tone(900,.08);Kit.setScore(Kit.score+5)}
+    if(!p.scored&&p.x+54<bx){p.scored=true;passed++;Kit.setScore(Kit.score+10);hud();
+      if(passed>=10){alive=false;const s=level>=8?3:level>=4?2:1,b=4+s*4;Kit.coins.add(b);Kit.set('cc_lvl_flap',level+1);Kit.levelDone(level,s,`+${b} bonus coins 🪙`,()=>{level++;reset()});return}}}
+  pipes=pipes.filter(p=>p.x>-80)}
+function draw(){x.clearRect(-50,-50,W+100,H+100);x.fillStyle='#0b0e2c';x.fillRect(0,0,W,H);
+  for(const p of pipes){x.shadowColor='#00f0ff';x.shadowBlur=12;x.fillStyle='#16c8e8';x.fillRect(p.x,-10,54,p.top+10);x.fillRect(p.x,p.top+p.gap,54,H);x.shadowBlur=0;
+    if(p.coin&&!p.taken){x.fillStyle='#ffc233';x.beginPath();x.arc(p.x+27,p.top+p.gap/2,9,0,7);x.fill()}}
+  x.save();x.translate(90,bird.y);x.rotate(Math.max(-.5,Math.min(1,bird.v/500)));x.shadowColor='#ff2bd6';x.shadowBlur=16;x.fillStyle='#ff2bd6';x.beginPath();x.ellipse(0,0,16,12,0,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#fff';x.beginPath();x.arc(7,-4,4,0,7);x.fill();x.fillStyle='#111';x.beginPath();x.arc(8,-4,2,0,7);x.fill();x.fillStyle='#ffc233';x.beginPath();x.moveTo(14,0);x.lineTo(23,3);x.lineTo(14,6);x.fill();x.restore();
+  if(!started){x.fillStyle='#fff';x.font='bold 18px sans-serif';x.textAlign='center';x.fillText('Tap to fly',W/2,H/2+60)}}
+function loop(ts){requestAnimationFrame(loop);const dt=Math.min(.04,(ts-lastT)/1000);lastT=ts;t+=dt;if(!bird)return;if(alive&&!Kit.paused)step(dt);draw()}
+Kit.init({id:'flap',name:'Neon Flap',help:'Tap to flap and fly through the gates. Pass 10 gates to finish a level, collect gold coins on the way.',retry:true,extra:[['level','Level'],['coins','Coins']],
+ resume:()=>{const l=Kit.get('cc_lvl_flap',1);return l>1?'Continue level '+l:''},
+ start(resume){level=resume?Kit.get('cc_lvl_flap',1):1;if(!resume)Kit.set('cc_lvl_flap',1);document.getElementById('coins').textContent=Kit.coins.get();fit();reset()}});
+document.getElementById('coins').textContent=Kit.coins.get();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Memory Flip - CyberCraft Games</title>
+<meta name="description" content="Free memory card game with endless levels, stars and coins.">
+<link rel="icon" href="logo.png">
+<link rel="manifest" href="memory.webmanifest">
+<link rel="apple-touch-icon" href="memory-192.png">
+<meta name="theme-color" content="#0b0d27">
+<link rel="canonical" href="https://chxxmabro-netizen.github.io/memory.html">
+<link rel="stylesheet" href="kit.css">
+<style>#grid{display:grid;gap:8px;width:min(94vw,420px);touch-action:manipulation}
+.card{aspect-ratio:1;border-radius:14px;border:1px solid #414aa0;background:linear-gradient(135deg,#262b66,#3b2a7a);font-size:clamp(1.4rem,7vw,2.4rem);display:flex;align-items:center;justify-content:center;color:#fff;transition:transform .25s;transform-style:preserve-3d}
+.card.up{background:#fff3;transform:rotateY(0)}.card.done{background:#1c6b4a;border-color:#2ee6a8}.card:not(.up):not(.done)::after{content:'?';opacity:.55;font-weight:900}</style>
+</head>
+<body>
+<main class="app"><div id="stage"><div id="grid"></div></div><div id="hint">Find all the matching pairs</div></main>
+<script src="kit.js"></script>
+<script>
+const E=['🐶','🐱','🦊','🐼','🦁','🐸','🐵','🦄','🐙','🦋','🍎','🍕','⚽','🚀','🎸','💎','🌈','🔥'];
+const g=document.getElementById('grid');let level=1,open=[],moves=0,pairs=0,found=0,lock=false;
+const L=n=>[[2,3],[2,4],[3,4],[4,4],[4,5],[4,6]][Math.min(n,6)-1];
+function hud(){document.getElementById('level').textContent=level;document.getElementById('hint').textContent=`Level ${level} · moves: ${moves} · pairs: ${found}/${pairs}`}
+function build(){const [c,r]=L(level),n=c*r;pairs=n/2;found=0;moves=0;open=[];lock=false;
+  const set=[...E].sort(()=>Math.random()-.5).slice(0,pairs),cards=[...set,...set].sort(()=>Math.random()-.5);
+  g.style.gridTemplateColumns=`repeat(${c},1fr)`;g.innerHTML='';
+  cards.forEach(e=>{const b=document.createElement('button');b.className='card';b.dataset.e=e;b.setAttribute('aria-label','Card');b.onclick=()=>flip(b);g.appendChild(b)});hud()}
+function flip(b){if(lock||b.classList.contains('up')||b.classList.contains('done'))return;b.classList.add('up');b.textContent=b.dataset.e;Kit.tone(440+open.length*120,.08);open.push(b);
+  if(open.length<2)return;moves++;lock=true;const[a,c]=open;
+  if(a.dataset.e===c.dataset.e){setTimeout(()=>{[a,c].forEach(x=>{x.classList.remove('up');x.classList.add('done')});open=[];lock=false;found++;Kit.setScore(Kit.score+100);Kit.coins.add(1);Kit.play([660,880]);hud();if(found===pairs)won()},350)}
+  else setTimeout(()=>{[a,c].forEach(x=>{x.classList.remove('up');x.textContent=''});open=[];lock=false;hud()},750)}
+function won(){const s=moves<=pairs*1.5?3:moves<=pairs*2.3?2:1,bonus=5+s*5;Kit.coins.add(bonus);Kit.setScore(Kit.score+s*200);Kit.set('cc_lvl_memory',level+1);
+  Kit.levelDone(level,s,`${moves} moves · +${bonus} bonus coins 🪙`,()=>{level++;build()})}
+Kit.init({id:'memory',name:'Memory Flip',help:'Flip two cards at a time and find all the pairs. Fewer moves give more stars and coins.',extra:[['level','Level'],['coins','Coins']],
+ resume:()=>{const l=Kit.get('cc_lvl_memory',1);return l>1?'Continue level '+l:''},
+ start(resume){level=resume?Kit.get('cc_lvl_memory',1):1;document.getElementById('coins').textContent=Kit.coins.get();build()}});
+document.getElementById('coins').textContent=Kit.coins.get();
+</script>
+</body>
+</html>

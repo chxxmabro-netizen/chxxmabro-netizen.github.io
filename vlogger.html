@@ -29,6 +29,7 @@ button{font:inherit;color:#fff;border:0;cursor:pointer}
 #arrow{position:absolute;left:50%;top:70px;margin-left:-15px;width:30px;height:30px;font-size:28px;line-height:30px;text-align:center;color:#ffd23b;text-shadow:0 2px 6px #000;z-index:4;font-style:normal}
 #bar{position:absolute;left:50%;top:108px;width:220px;margin-left:-110px;height:12px;background:rgba(0,0,0,.5);border-radius:9px;overflow:hidden;display:none;z-index:4}#bar i{display:block;height:100%;width:0;background:#ff3b4e}
 #rec{position:absolute;left:50%;top:128px;transform:translateX(-50%);font-weight:900;color:#ff3b4e;text-shadow:0 1px 4px #000;display:none;z-index:4}
+#enter{position:absolute;left:50%;bottom:26%;transform:translateX(-50%);background:rgba(8,14,34,.82);border:2px solid #00e5ff;color:#fff;border-radius:99px;padding:9px 18px;font-weight:700;font-size:15px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;z-index:5;box-shadow:0 0 18px #00e5ff77}#enter.show{opacity:1}#enter b{background:#00e5ff;color:#04122b;border-radius:6px;padding:1px 8px}
 #toast{position:absolute;left:50%;top:34%;transform:translateX(-50%);font-size:22px;font-weight:900;text-shadow:0 3px 8px #000;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s;z-index:6}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .lb{position:absolute;transform:translate(-50%,-100%);font-size:11px;font-weight:800;background:rgba(10,14,40,.6);padding:3px 8px;border-radius:8px;white-space:nowrap}
@@ -96,7 +97,7 @@ body:not(.touch) #speed{bottom:40px}
 <div id="tr"><div class="pill"><small>LEVEL</small><b id="level">1</b></div><div class="pill"><small>SUBSCRIBERS</small><b id="subs">0</b></div><div class="pill"><small>COINS</small><b id="coins">0</b></div></div>
 <div id="stars"></div><div id="speed"></div>
 <div id="callbox" class="pill"><b id="cName"></b><p id="cText"></p><button id="cEnd">📵 End call</button></div>
-<div id="toast"></div><div id="stunt"></div><div id="say"></div>
+<div id="enter"></div><div id="toast"></div><div id="stunt"></div><div id="say"></div>
 <div class="ctl" id="stick"><i></i></div>
 <button class="ctl btn" id="bJump"><em>⤴️</em><span>JUMP</span></button>
 <button class="ctl btn" id="bRun"><em>🏃</em><span>RUN</span></button>
@@ -105,7 +106,7 @@ body:not(.touch) #speed{bottom:40px}
 <button class="ctl btn" id="bRide"><em>🏍️</em><span>RIDE</span></button>
 <button class="ctl btn" id="bAct"><em>⭐</em><span>ACTION</span></button>
 <button class="ctl btn" id="bHorn"><em>📢</em><span>HORN</span></button>
-<div id="kbd" class="pill">WASD move · mouse look · Shift run · Space jump · J punch · K kick · E ride · F action · Q phone · C cheats · M map</div>
+<div id="kbd" class="pill">WASD move · mouse look · Shift run · Space jump · J punch · K kick · Enter or E: get in/out · F action · Q phone · C cheats · M map</div>
 <div id="editbar" class="pill">Drag the buttons <button id="eSmall">− Size</button><button id="eBig">+ Size</button><button id="eReset">Reset</button><button id="eDone">✔ Done</button></div>
 <div id="map"><canvas id="big"></canvas><button class="pb" id="mapClose">✖ Close map (tap the map to set GPS)</button></div>
 <div class="over" id="phone"><div class="device"><div class="status"><span id="pTime">09:00</span><b id="pTitle">CyberPhone</b><span>📶 🔋</span></div><div id="pBody" class="scroll"></div><div class="nav"><button id="pBack">‹ Back</button><button id="pHome">⌂ Home</button><button id="pClose">✖ Close</button></div></div></div>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Mole Rush - CyberCraft Games</title>
+<meta name="description" content="Free whack-a-mole game with levels, bombs and coins.">
+<link rel="icon" href="logo.png">
+<link rel="manifest" href="mole.webmanifest">
+<link rel="apple-touch-icon" href="mole-192.png">
+<meta name="theme-color" content="#0b0d27">
+<link rel="canonical" href="https://chxxmabro-netizen.github.io/mole.html">
+<link rel="stylesheet" href="kit.css">
+<style>#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(92vw,400px)}
+.hole{aspect-ratio:1;border-radius:50%;background:radial-gradient(#0a0820 55%,#262b66);border:3px solid #414aa0;font-size:clamp(2rem,12vw,3.4rem);display:flex;align-items:center;justify-content:center;touch-action:manipulation;color:#fff;overflow:hidden}
+.hole.up{animation:pop .12s ease-out}@keyframes pop{from{transform:scale(.5)}to{transform:scale(1)}}
+#bar{width:min(92vw,400px);height:10px;border-radius:9px;background:#262b66;overflow:hidden}#bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#00e0ff,#ff2bd6);transition:width .2s linear}</style>
+</head>
+<body>
+<main class="app"><div id="stage"><div id="bar"><i></i></div><div id="grid"></div></div><div id="hint">Tap the moles. Avoid the bombs!</div></main>
+<script src="kit.js"></script>
+<script>
+const holes=[...Array(9)].map((_,i)=>{const b=document.createElement('button');b.className='hole';b.setAttribute('aria-label','Hole '+(i+1));b.onclick=()=>hit(i);document.getElementById('grid').appendChild(b);return b});
+let level=1,hits=0,goal=10,time=30,alive=false,tm=0,lastT=0,cur=Array(9).fill(null),next=0,lives=3;
+function hud(){document.getElementById('level').textContent=level;document.getElementById('hint').textContent=`Level ${level}: ${hits} / ${goal} moles · ${'❤️'.repeat(lives)}`;document.querySelector('#bar i').style.width=Math.max(0,time/30*100)+'%'}
+function clear(i){cur[i]=null;holes[i].textContent='';holes[i].classList.remove('up')}
+function show(){const free=cur.map((v,i)=>v?-1:i).filter(i=>i>=0);if(!free.length)return;const i=free[Math.random()*free.length|0],bomb=level>=3&&Math.random()<Math.min(.28,.08+level*.02),life=Math.max(520,1100-level*45);
+  cur[i]={bomb,until:performance.now()+life};holes[i].textContent=bomb?'💣':'🐹';holes[i].classList.add('up')}
+function hit(i){if(!alive||!cur[i])return;const m=cur[i];clear(i);
+  if(m.bomb){lives--;Kit.tone(120,.3,0,'sawtooth');Kit.buzz(80);if(lives<=0){alive=false;Kit.over('Boom!',`Level ${level} · ${hits} moles`);return}hud();return}
+  hits++;Kit.setScore(Kit.score+10);Kit.coins.add(1);Kit.tone(600+hits*12,.07);hud();
+  if(hits>=goal){alive=false;const s=time>14?3:time>7?2:1,b=3+s*3;Kit.coins.add(b);Kit.set('cc_lvl_mole',level+1);Kit.levelDone(level,s,`+${b} bonus coins 🪙`,()=>{level++;begin()})}}
+function begin(){hits=0;goal=10+level*3;time=30;lives=3;cur.forEach((_,i)=>clear(i));alive=true;next=0;lastT=performance.now();hud()}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-lastT)/1000);lastT=t;if(!alive||Kit.paused)return;time-=dt;next-=dt;
+  cur.forEach((m,i)=>{if(m&&t>m.until)clear(i)});if(next<=0){show();next=Math.max(.25,.85-level*.04)}
+  if(time<=0){alive=false;Kit.over("Time's up!",`Level ${level} · ${hits} / ${goal}`);return}hud()}
+Kit.init({id:'mole',name:'Mole Rush',help:'Tap the moles before they hide. From level 3 bombs appear: three bombs and the game ends.',retry:true,extra:[['level','Level'],['coins','Coins']],
+ resume:()=>{const l=Kit.get('cc_lvl_mole',1);return l>1?'Continue level '+l:''},
+ start(resume){level=resume?Kit.get('cc_lvl_mole',1):1;if(!resume)Kit.set('cc_lvl_mole',1);document.getElementById('coins').textContent=Kit.coins.get();begin()}});
+document.getElementById('coins').textContent=Kit.coins.get();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

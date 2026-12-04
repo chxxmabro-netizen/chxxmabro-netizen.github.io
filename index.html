@@ -57,7 +57,7 @@
 <footer>
 <div class="follow"></div>
 <div class="foot wrap">
-<div><h4>Games</h4><a href="vlogger.html">City Vlogger 3D</a><a href="blocks.html">Rangeen Blocks</a><a href="gems.html">Cyber Gems</a><a href="snake.html">Neon Snake</a><a href="fusion.html">Number Fusion</a><a href="balloons.html">Balloon Pop</a><a href="car.html">Highway Drive</a><a href="parking.html">Parking Master</a><a href="farm.html">Happy Farm</a><a href="burger.html">Burger Shop</a><a href="lander.html">Moon Lander</a></div>
+<div><h4>Games</h4><a href="vlogger.html">City Vlogger 3D</a><a href="blocks.html">Rangeen Blocks</a><a href="flap.html">Neon Flap</a><a href="mole.html">Mole Rush</a><a href="memory.html">Memory Flip</a><a href="gems.html">Cyber Gems</a><a href="snake.html">Neon Snake</a><a href="fusion.html">Number Fusion</a><a href="balloons.html">Balloon Pop</a><a href="car.html">Highway Drive</a><a href="parking.html">Parking Master</a><a href="farm.html">Happy Farm</a><a href="burger.html">Burger Shop</a><a href="lander.html">Moon Lander</a></div>
 <div><h4>Company</h4><a href="about.html">About us</a><a href="contact.html">Contact</a><a href="how-to-play.html">How to play</a></div>
 <div><h4>Legal</h4><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a></div>
 </div>
@@ -78,6 +78,9 @@ const GAMES=[
  {name:'Parking Master',cat:'Simulator',url:'parking.html',pic:'parking',text:'Steer carefully and park in the green bay.',best:()=>read('cc_best_parking')},
  {name:'Happy Farm',cat:'Simulator',url:'farm.html',pic:'farm',text:'Plant crops, harvest coins and grow your farm.',best:()=>read('cc_best_farm')},
  {name:'Burger Shop',cat:'Simulator',url:'burger.html',pic:'burger',text:'Build each order before the customer leaves.',best:()=>read('cc_best_burger')},
+ {name:'Memory Flip',cat:'Puzzle',url:'memory.html',pic:'memory',text:'Find the pairs through endless levels and earn coins.',best:()=>read('cc_best_memory')},
+ {name:'Mole Rush',cat:'Arcade',url:'mole.html',pic:'mole',text:'Tap the moles, dodge bombs and earn coins.',best:()=>read('cc_best_mole')},
+ {name:'Neon Flap',cat:'Arcade',url:'flap.html',pic:'flap',text:'Fly through neon gates level after level.',best:()=>read('cc_best_flap')},
  {name:'Moon Lander',cat:'Simulator',url:'lander.html',pic:'lander',text:'Fly your rocket down to a soft landing.',best:()=>read('cc_best_lander')}
 ];
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}

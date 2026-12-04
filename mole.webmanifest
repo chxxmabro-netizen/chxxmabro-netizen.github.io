@@ -1,0 +1,28 @@
+{
+ "id": "./mole.html",
+ "name": "Mole Rush",
+ "short_name": "Mole Rush",
+ "description": "Mole Rush by CyberCraft Games",
+ "start_url": "mole.html",
+ "scope": "mole.html",
+ "display": "standalone",
+ "background_color": "#0b0d27",
+ "theme_color": "#0b0d27",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "mole-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "mole-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
