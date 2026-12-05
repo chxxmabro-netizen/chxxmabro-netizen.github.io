@@ -38,8 +38,9 @@ function placeControls(){const base=cl(H/390,.76,1.15)*cfg.size;
   const m=cl(H/390,.7,1.1);$('mini').style.width=$('mini').style.height=108*m+'px';game.style.setProperty('--m',108*m+'px')}
 function setTouch(v){document.body.classList.toggle('touch',v);if(v!==touch){touch=v;layout()}}
 // ---------- sound ----------
+const SND={def:{t:'sawtooth',b:42,m:4,s:1.4,c:420},bike:{t:'sawtooth',b:55,m:6,s:1.4,c:520},sportbike:{t:'sawtooth',b:80,m:9,s:2,c:1100},scooter:{t:'square',b:70,m:5,s:1.2,c:380},sports:{t:'sawtooth',b:66,m:7,s:2,c:1000},truck:{t:'sawtooth',b:26,m:2.4,s:.9,c:250},bus:{t:'sawtooth',b:28,m:2.6,s:1,c:270},van:{t:'sawtooth',b:34,m:3.2,s:1.1,c:340},pickup:{t:'sawtooth',b:36,m:3.6,s:1.2,c:360},suv:{t:'sawtooth',b:38,m:3.8,s:1.3,c:380},hatch:{t:'triangle',b:52,m:5,s:1.5,c:560},rickshaw:{t:'square',b:46,m:8,s:1.6,c:600}};
 let ac=null,engine=null,rainGain=null,noiseBuf=null;
-function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='sawtooth';f.type='lowpass';f.frequency.value=420;g.gain.value=0;o.connect(f);f.connect(g);g.connect(ac.destination);o.start();engine={o,g};
+function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='sawtooth';f.type='lowpass';f.frequency.value=420;g.gain.value=0;o.connect(f);f.connect(g);g.connect(ac.destination);o.start();engine={o,g,f};
     noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     const r=ac.createBufferSource(),rf=ac.createBiquadFilter();rainGain=ac.createGain();r.buffer=noiseBuf;r.loop=true;rf.type='highpass';rf.frequency.value=1800;rainGain.gain.value=0;r.connect(rf);rf.connect(rainGain);rainGain.connect(ac.destination);r.start()}
   if(ac.state==='suspended')ac.resume()}catch(e){}}
@@ -97,7 +98,7 @@ const HS=26.6,PATH=8*HS;
 function walkPath(bx,bz,s){const L2=2*HS,q=((s%PATH)+PATH)%PATH,k=q/L2|0,u=q%L2-HS;const[x,z]=k===0?[u,-HS]:k===1?[HS,u]:k===2?[-u,HS]:[-HS,-u];return[bx+x,bz+z]}
 // put a walker on a pavement somewhere between min and max metres from the player
 function placeWalker(p,min,max){for(let n=0;n<30;n++){const bx=pick(BLOCKS),bz=pick(BLOCKS),s=rand(0,PATH),[x,z]=walkPath(bx,bz,s),d=Math.hypot(x-hero.x,z-hero.z);if((d>min&&d<max)||n===29){Object.assign(p,{bx,bz,s,x,z,state:'walk',hp:60});if(Math.random()<.1){p.state='idle';p.t=rand(3,9);p.anim=0}return p}}return p}
-let walkers=[],police=[],statics=[],friends=[];
+let walkers=[],police=[],statics=[],friends=[],gang=[],eshots=[];
 function crowd(){const want=Math.round((cfg.low?20:38)*mods.npcCount);while(walkers.length<want)walkers.push(placeWalker(newNpc('walk',0,0),4,75));walkers.length=want}
 function sitter(x,z,yaw,state,look){const p=newNpc('static',x,z,look);p.yaw=yaw;p.state=state;p.home={x,z,yaw,state};statics.push(p);return p}
 function populate(){
@@ -182,7 +183,7 @@ function attack(kind){if(hero.ride||hero.down>0||paused())return;const a=hero.at
   const type=kind==='kick'?'kick':(a&&a.kind==='punchR'||hero.combo%2?'punchL':'punchR');hero.atk={kind:type,t:0,dur:kind==='kick'?.46:.32,done:false};hero.emote=null;
   const near=everyone().filter(p=>p.state!=='down'&&Math.hypot(p.x-hero.x,p.z-hero.z)<2.7).sort((a,b)=>Math.hypot(a.x-hero.x,a.z-hero.z)-Math.hypot(b.x-hero.x,b.z-hero.z))[0];
   if(near)hero.yaw=Math.atan2(near.x-hero.x,near.z-hero.z);else if(Math.hypot(BAG.x-hero.x,BAG.z-hero.z)<2.4)hero.yaw=Math.atan2(BAG.x-hero.x,BAG.z-hero.z);noise(700,.12,.08)}
-const everyone=()=>walkers.concat(police,statics,friends);
+const everyone=()=>walkers.concat(police,statics,friends,gang);
 function strike(){const a=hero.atk,kick=a.kind==='kick',fx=Math.sin(hero.yaw),fz=Math.cos(hero.yaw);let hitAny=false;
   for(const p of everyone()){if(p.state==='down')continue;const dx=p.x-hero.x,dz=p.z-hero.z,d=Math.hypot(dx,dz);if(d>(kick?2.1:1.8)*Math.max(1,mods.heroScale)||(dx*fx+dz*fz)/(d||1)<.4)continue;hitAny=true;
     const dmg=mods.onePunch?999:(kick?22:13)*(1+save.str*.12);p.hp-=dmg;const k=mods.onePunch?2.5:kick?.7:.3;p.x+=fx*k;p.z+=fz*k;push(p,.4);burst(p.x-fx*.2,1.35,p.z-fz*.2,[1,.85,.35],7,3);
@@ -207,7 +208,7 @@ function addStunt(n,label){n=Math.round(n);if(n<=0)return;stat('stunt',n);banner
 const PLACES=['park','food','ground','showroom','lake','beach','tech','grocery','fashion','gym','stunt'];
 let mission,busy=null,rec=null,gps=null;
 const spot=n=>({x:P[n].x,z:P[n].z,name:P[n].name,id:n});
-const TYPES=['vlog','ride','upload','grocery','gift','fight','photo','stunt','range','parcel'];
+const TYPES=['vlog','ride','upload','grocery','gift','fight','photo','stunt','range','parcel','gang'];
 function makeMission(n){const k=(n-1)/TYPES.length|0,type=TYPES[(n-1)%TYPES.length],m={type,n,i:0,k,points:[]};
   const other=n===1?'park':PLACES[(n*3+k)%PLACES.length];
   if(type==='vlog'){m.title=`Film a vlog at ${P[other].name}`;m.hint='Walk or ride there, get off, then press Record.';m.points=[spot(other)];m.dur=5+Math.min(k,5)}
@@ -220,10 +221,11 @@ function makeMission(n){const k=(n-1)/TYPES.length|0,type=TYPES[(n-1)%TYPES.leng
   if(type==='fight'){m.title='Boxing match at Power Gym';m.hint='Step into the ring and press Fight. Use PUNCH and KICK.';m.points=[{x:RING.x-1.5,z:RING.z,name:'Boxing ring'}]}
   if(type==='photo'){const c=Math.min(5,2+k),pts=[];for(let i=0;i<c;i++){let id=PLACES[(n+i*4+k)%PLACES.length];if(pts.some(p=>p.id===id))id=PLACES[(n+i*4+k+1)%PLACES.length];pts.push(spot(id))}m.title=`Photo tour: ${c} places`;m.hint='Go to each place and press Photo.';m.points=pts}
   if(type==='stunt'){m.need=600+k*500;m.got=0;m.title=`Stunt show: ${m.need} points`;m.hint='Jump ramps, do wheelies or flips.';m.points=[spot('stunt')]}
+  if(type==='gang'){m.need=Math.min(10,3+Math.floor(k*1.5));m.title=`Gang war: clear the hideout (${m.need} gangsters)`;m.hint='Go to the Playground. Gangsters will attack! Press FIRE (G or 1-5 changes weapon) or punch with J / K.';m.points=[spot('ground')];m.spawned=false}
   if(type==='range'){m.title='Target challenge';m.need=Math.min(20,6+k*2);m.hits=0;m.hint='Go to the Target Range and press Fire.';m.points=[spot('range')]}
   if(type==='parcel'){const to=PLACES[(n+3+k)%PLACES.length]==='tech'?'ground':PLACES[(n+3+k)%PLACES.length];m.title='New camera delivery';m.hint='Pick up at Mobile Zone, then deliver it.';m.points=[spot('tech'),spot(to)]}
   return m}
-function startMission(){busy=null;shots=[];if(match)match=null;mission=makeMission(save.level);targets.forEach(t=>t.down=0)}
+function startMission(){busy=null;shots=[];gang.length=0;eshots=[];if(match)match=null;mission=makeMission(save.level);targets.forEach(t=>t.down=0)}
 const goal=()=>mission.points[Math.min(mission.i,mission.points.length-1)];
 const dist=p=>Math.hypot(p.x-hero.x,p.z-hero.z);
 const inRange=()=>!hero.ride&&Math.abs(hero.x-P.range.x)<20&&hero.z>P.range.z-6&&hero.z<P.range.z+18;
@@ -231,7 +233,7 @@ function bought(){if(mission.type==='grocery'){mission.got++;if(mission.got>=mis
 // what the yellow button does right now: [icon, label, function]
 function action(){const m=mission,g=goal();if(hero.down>0)return null;
   if(rec)return['⏹️','STOP',stopVlog];
-  if(!hero.ride&&inRange())return[GUNS[save.gun].i,'FIRE',fire];if(hero.ride||busy)return null;
+  if(!hero.ride&&(inRange()||gang.some(g=>g.hp>0)))return[GUNS[save.gun].i,'FIRE',fire];if(hero.ride||busy)return null;
   if(g){if(m.type==='vlog'&&dist(g)<7)return['🎥','RECORD',()=>{busy={t:0,dur:m.dur,x:hero.x,z:hero.z,rec:true};tone(880,.1)}];
     if(m.type==='upload'&&dist(g)<6)return['⬆️','UPLOAD',()=>{busy={t:0,dur:m.dur,x:hero.x,z:hero.z,rec:false};tone(880,.1)}];
     if(m.type==='gift'&&dist(g)<3.4)return['🎁','GIFT',()=>{m.i++;play([660,880]);toast('🎉 Fan is happy!');if(m.i>=m.points.length)finish()}];
@@ -249,13 +251,32 @@ const GUNS={pistol:{n:'Pistol',i:'🔫',cool:.28,pel:1,spr:0,v:45,price:0,note:'
 if(!Array.isArray(save.guns))save.guns=['pistol'];if(!GUNS[save.gun])save.gun='pistol';if(!Array.isArray(save.secrets))save.secrets=[];
 function nextGun(d=1){const o=save.guns.filter(g=>GUNS[g]);if(!o.length)return;const i=o.indexOf(save.gun);save.gun=o[(i+d+o.length)%o.length];persist();toast(`${GUNS[save.gun].i} ${GUNS[save.gun].n} ready`,1.4);tone(500,.05)}
 function pickGun(n){const o=save.guns.filter(g=>GUNS[g]);if(o[n]){save.gun=o[n];persist();toast(`${GUNS[save.gun].i} ${GUNS[save.gun].n} ready`,1.4)}}
-function fire(){const G=GUNS[save.gun]||GUNS.pistol;if(cool>0)return;cool=G.cool;
-  let fx=Math.sin(camYaw),fz=Math.cos(camYaw),best=null,score=.86;for(const t of targets){if(t.down>0)continue;const dx=t.x-hero.x,dz=t.z-hero.z,d=Math.hypot(dx,dz),c=(dx*fx+dz*fz)/d;if(c>score&&d<(G.v>100?90:45)){score=c;best=[dx/d,dz/d,d]}}
-  if(!best){let near=1e9;for(const t of targets){if(t.down>0)continue;const dx=t.x-hero.x,dz=t.z-hero.z,d=Math.hypot(dx,dz);if(d<near){near=d;best=[dx/d,dz/d,d]}}}
+function fire(){const G=GUNS[save.gun]||GUNS.pistol;if(cool>0)return;cool=G.cool;const tg=targets.concat(gang.filter(g=>g.hp>0).map(g=>({x:g.x,z:g.z,down:0})));
+  let fx=Math.sin(camYaw),fz=Math.cos(camYaw),best=null,score=.86;for(const t of tg){if(t.down>0)continue;const dx=t.x-hero.x,dz=t.z-hero.z,d=Math.hypot(dx,dz),c=(dx*fx+dz*fz)/d;if(c>score&&d<(G.v>100?90:45)){score=c;best=[dx/d,dz/d,d]}}
+  if(!best){let near=1e9;for(const t of tg){if(t.down>0)continue;const dx=t.x-hero.x,dz=t.z-hero.z,d=Math.hypot(dx,dz);if(d<near){near=d;best=[dx/d,dz/d,d]}}}
   if(best){fx=best[0];fz=best[1];camYaw+=angle(Math.atan2(fx,fz)-camYaw)*.6;looked=0}hero.yaw=Math.atan2(fx,fz);hero.aim=.7;
   for(let p=0;p<G.pel;p++){const a=Math.atan2(fx,fz)+(Math.random()-.5)*G.spr*2,dx=Math.sin(a),dz=Math.cos(a);shots.push({x:hero.x+dx,y:1.5,z:hero.z+dz,vx:dx*G.v,vz:dz*G.v,vy:best?(1.95-1.5)/(best[2]/G.v):0,t:G.v>100?2.2:1.4})}
-  tone(G.cool<.12?900:G.pel>1?160:720,.09,0,'square',.09);burst(hero.x+fx,1.5,hero.z+fz,[1,.85,.4],3,2)}
+  gunSound(save.gun);burst(hero.x+fx,1.5,hero.z+fz,[1,.85,.4],3,2)}
 
+
+// ---------- gang war ----------
+const DMG={pistol:24,smg:14,shotgun:17,rifle:32,sniper:90};
+function gunSound(g){if(g==='shotgun'){noise(260,.28,.45,'lowpass');tone(70,.2,0,'sawtooth',.2)}else if(g==='sniper'){noise(1000,.35,.4,'lowpass');tone(60,.4,0,'sawtooth',.25)}else if(g==='smg'){noise(1700,.06,.18,'highpass');tone(520,.05,0,'square',.07)}else if(g==='rifle'){noise(1300,.12,.28,'lowpass');tone(180,.1,0,'sawtooth',.12)}else{noise(1500,.1,.22,'lowpass');tone(720,.07,0,'square',.08)}}
+function spawnGang(){const m=mission,c=P.ground;gang.length=0;for(let i=0;i<m.need;i++){const a=i/m.need*6.28,f=freeSpot(c.x+Math.cos(a)*11,c.z+Math.sin(a)*11)||[c.x+Math.cos(a)*11,c.z+Math.sin(a)*11],look=Object.assign(randLook(),{style:'strong',top:i%2?1:3,bot:7}),p=newNpc('gang',f[0],f[1],look);p.paint=paintFor(look);p.hp=55+Math.min(40,save.level*1.5);p.state='fight';p.cool=rand(.5,2);gang.push(p)}m.spawned=true;banner('⚔️ GANG WAR!');play([200,200,150]);toast('Gangsters are attacking! Use FIRE',3)}
+function gangAI(p,dt,dx,dz,d){if(p.hp<=0||p.state==='down'){p.hp=Math.min(p.hp,0);p.state='down';p.t=999;return}
+  p.state='fight';p.yaw+=angle(Math.atan2(dx,dz)-p.yaw)*Math.min(1,dt*9);
+  const want=d>13?1:d<6?-.6:0,sp=4.2;if(want){const nx=p.x+dx/d*want*sp*dt,nz=p.z+dz/d*want*sp*dt;if(!solidAt(nx,.6,nz)){p.x=nx;p.z=nz}}
+  const sx=-dz/d*Math.sin(clock*.9+p.ph)*1.5*dt,sz=dx/d*Math.sin(clock*.9+p.ph)*1.5*dt;if(!solidAt(p.x+sx,.6,p.z+sz)){p.x+=sx;p.z+=sz}
+  if(d<24&&hero.down<=0&&p.cool<=0){p.cool=rand(1.1,2.1);p.aimT=.35;const a=Math.atan2(dx,dz)+rand(-.07,.07);eshots.push({x:p.x+Math.sin(a),y:1.4,z:p.z+Math.cos(a),vx:Math.sin(a)*34,vz:Math.cos(a)*34,t:1.1});noise(1400,.09,.14,'lowpass')}
+  if(d<1.8&&p.cool<.5&&!p.atk){p.atk={t:0,done:false,kind:'punchR'}}
+  if(p.atk){p.atk.t+=dt/.42;if(!p.atk.done&&p.atk.t>.5){p.atk.done=true;if(d<1.9&&!hero.ride)hurt(6)}if(p.atk.t>=1)p.atk=null}}
+function segD(px,pz,vx,vz,dt,qx,qz){const ex=vx*dt,ez=vz*dt,l=ex*ex+ez*ez||1e-6,t=Math.max(0,Math.min(1,((qx-px)*ex+(qz-pz)*ez)/l));return Math.hypot(px+ex*t-qx,pz+ez*t-qz)}
+function gangStep(dt){const m=mission;
+  if(m.type==='gang'&&!m.spawned){const g=goal();if(g&&Math.hypot(hero.x-g.x,hero.z-g.z)<46)spawnGang()}
+  else if(m.type==='gang'&&m.spawned&&gang.length&&gang.every(g=>g.hp<=0)){m.spawned='done';gang.forEach(g=>g.state='down');stat('gang');finish()}
+  for(const s of eshots){s.t-=dt;s.x+=s.vx*dt;s.z+=s.vz*dt;if(s.t>0&&!hero.ride&&hero.down<=0&&segD(s.x,s.z,s.vx,s.vz,dt,hero.x,hero.z)<1.05&&s.y<hero.y+2){s.t=0;hurt(5)}else if(s.t>0&&solidAt(s.x,s.y,s.z))s.t=0}
+  eshots=eshots.filter(s=>s.t>0);
+  for(const s of shots){if(s.t<=0)continue;for(const g of gang){if(g.hp>0&&segD(s.x,s.z,s.vx,s.vz,dt,g.x,g.z)<.95&&s.y<2.4&&s.y>.1){s.t=0;g.hp-=DMG[save.gun]||24;burst(s.x,s.y,s.z,[1,.3,.25],8,3);tone(300,.06);if(g.hp<=0){g.state='down';stat('ko');tone(150,.3,0,'square',.1)}}}}}
 // ---------- secrets: hidden spots with rewards ----------
 const SECRET_DEFS=[['range',34,26,'💰 Hidden stash behind the range','coins',400],['lake',-30,28,'🌸 Secret garden by the lake','subs',3000],['park',32,-30,'🧧 Lucky corner in the park','coins',250],['stunt',-34,-30,'🏆 Stunt legend spot','coins',600],['ground',30,30,'⚽ Secret goal','subs',2500],['gym',-30,30,'💪 Hidden training room','str',1],['police',32,-28,'🕵️ Evidence locker','gun','sniper'],['hospital',-32,-28,'💎 Rare diamond','coins',1000],['studio',34,28,'⭐ Golden spot','coins',500],['tech',-30,-30,'📡 Hidden signal','subs',4000]];
 const SECRETS=[];
@@ -309,7 +330,7 @@ function dot(g,x,z,r,c){g.fillStyle=c;g.beginPath();g.arc(mx(x),mz(z),r,0,7);g.f
 function me(g,s){const v=hero.ride||hero;g.save();g.translate(mx(v.x),mz(v.z));g.rotate(-v.yaw);g.fillStyle='#00e5ff';g.strokeStyle='#04122b';g.lineWidth=s*.18;g.beginPath();g.moveTo(0,-s);g.lineTo(s*.72,s*.75);g.lineTo(0,s*.35);g.lineTo(-s*.72,s*.75);g.closePath();g.fill();g.stroke();g.restore()}
 const mini=$('mini').getContext('2d');
 function drawMini(){mini.setTransform(1,0,0,1,0,0);mini.fillStyle='#4c8a45';mini.fillRect(0,0,224,224);mini.setTransform(1,0,0,1,112-mx(hero.x),112-mz(hero.z));mini.drawImage(mapImg,0,0);marks(mini,24);
-  for(const t of traffic)dot(mini,t.x,t.z,3.5,'#e8ecf5');for(const w of vehicles)if(w!==hero.ride)dot(mini,w.x,w.z,4.5,'#b9a4ff');for(const p of police)dot(mini,p.x,p.z,5,'#ff2d2d');
+  for(const t of traffic)dot(mini,t.x,t.z,3.5,'#e8ecf5');for(const w of vehicles)if(w!==hero.ride)dot(mini,w.x,w.z,4.5,'#b9a4ff');for(const p of police)dot(mini,p.x,p.z,5,'#ff2d2d');for(const p of gang)if(p.hp>0)dot(mini,p.x,p.z,5,'#ff8c00');
   for(const g of[goal(),gps]){if(!g)continue;let x=mx(g.x),y=mz(g.z);const dx=x-mx(hero.x),dy=y-mz(hero.z),l=Math.hypot(dx,dy);if(l>96){x=mx(hero.x)+dx/l*96;y=mz(hero.z)+dy/l*96}mini.fillStyle=g===gps?'#22e0ff':'#ffd23b';mini.strokeStyle='#000';mini.lineWidth=3;mini.beginPath();mini.arc(x,y,10,0,7);mini.fill();mini.stroke()}me(mini,15)}
 function openMap(){const big=$('big'),s=Math.floor(H-70),d=Math.min(devicePixelRatio||1,2);big.width=big.height=s*d;big.style.width=big.style.height=s+'px';const g=big.getContext('2d'),k=s*d/mapImg.width;g.setTransform(k,0,0,k,0,0);g.drawImage(mapImg,0,0);marks(g,26,true);
   mission.points.forEach((p,i)=>{if(i<mission.i)return;dot(g,p.x,p.z,i===mission.i?11:7,i===mission.i?'#ffd23b':'#fff3b0')});if(gps)dot(g,gps.x,gps.z,11,'#22e0ff');me(g,16);clearInput();$('map').classList.add('show')}
@@ -359,7 +380,7 @@ function updateFoot(dt,ix,iy){const k=input.keys,mag=Math.min(1,Math.hypot(ix,iy
   if(hero.speed>.5&&!hero.air){const side=Math.floor((hero.ph+1.57)/Math.PI);if(side!==stepSide){stepSide=side;noise(hero.speed>5?500:340,.07,hero.speed>5?.12:.07)}}
   hero.ph+=hero.speed*dt*(hero.speed>4.5?1.75:2.7)/Math.max(.5,mods.heroScale);
   push(hero,.4,hero.y-g);for(const t of traffic)if(bump(hero,t.x,t.z,t.def.len*.5+.4))t.wait=1.2;for(const w of vehicles)if(hero.y<g+1.2)bump(hero,w.x,w.z,w.def.w+.25+(w.def.two?.3:0))}
-function updateNpc(p,dt){p.anim+=dt;p.cool-=dt;const dx=hero.x-p.x,dz=hero.z-p.z,d=Math.hypot(dx,dz)||.01;
+function updateNpc(p,dt){p.anim+=dt;p.cool-=dt;const dx=hero.x-p.x,dz=hero.z-p.z,d=Math.hypot(dx,dz)||.01;if(p.kind==='gang'){gangAI(p,dt,dx,dz,d);return}
   const move=(tx,tz,sp)=>{const ax=tx-p.x,az=tz-p.z,l=Math.hypot(ax,az);if(l<.05)return l;const s=Math.min(l,sp*dt);p.x+=ax/l*s;p.z+=az/l*s;p.yaw+=angle(Math.atan2(ax,az)-p.yaw)*Math.min(1,dt*9);p.ph+=sp*dt*(sp>4?1.75:2.9);p.moving=sp;push(p,.35);return l};
   p.moving=0;
   if(p.state==='down'){p.t-=dt;if(p.t<=0){p.hp=p.kind==='boxer'?60:45;p.anim=0;if(p.kind==='police'){p.state=wanted?'fight':'walk'}else if(p.kind==='boxer'){p.state='guard'}else if(p.home){p.state=p.home.state}else{p.state='flee';p.t=5}}return}
@@ -407,7 +428,7 @@ function update(dt){const slow=mods.slow;dt*=slow;checkSecrets(dt);clock+=dt;loo
   // people
   for(const p of walkers){const d=Math.hypot(p.x-hero.x,p.z-hero.z);if(d>95&&mods.npc!=='follow'){placeWalker(p,48,85);continue}
     if(hero.ride&&d<3.6&&Math.abs(hero.ride.v)>3&&p.state!=='down'){const ax=(p.x-hero.x)/(d||1),az=(p.z-hero.z)/(d||1);p.x+=ax*(4-d);p.z+=az*(4-d);p.state='flee';p.t=1.4;push(p,.35);tone(520,.12,0,'sine',.06)}updateNpc(p,dt)}
-  for(const p of statics)if(Math.hypot(p.x-hero.x,p.z-hero.z)<90||p===boxer)updateNpc(p,dt);for(const p of police)updateNpc(p,dt);for(const p of friends)updateNpc(p,dt);
+  for(const p of statics)if(Math.hypot(p.x-hero.x,p.z-hero.z)<90||p===boxer)updateNpc(p,dt);for(const p of police)updateNpc(p,dt);for(const p of friends)updateNpc(p,dt);for(const p of gang)updateNpc(p,dt);gangStep(dt);
   for(const p of walkers.concat(statics))if(!hero.ride&&p.state!=='down'&&p.state!=='sit'&&p.kind!=='clerk'&&Math.hypot(p.x-hero.x,p.z-hero.z)<.75){bump(p,hero.x,hero.z,.75)}
   // police
   if(wanted>0){wantedT-=dt;const chasing=police.some(p=>Math.hypot(p.x-hero.x,p.z-hero.z)<28&&p.state!=='down');if(chasing&&!hero.ride)wantedT=Math.max(wantedT,8);if(wantedT<=0){wanted=Math.max(0,wanted-1);wantedT=8;if(!wanted)toast('✅ Police lost you')}
@@ -434,7 +455,7 @@ function update(dt){const slow=mods.slow;dt*=slow;checkSecrets(dt);clock+=dt;loo
   tickCall(dt)}
 function ticks(dt){tickMusic(dt);if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}if(bigT>0){bigT-=dt;if(bigT<=0)$('stunt').style.opacity=0}if(sayT>0){sayT-=dt;if(sayT<=0)$('say').style.display='none'}
   const h=+$('hurt').style.opacity;if(h>0)$('hurt').style.opacity=Math.max(0,h-dt*2.4);
-  if(engine){const on=sound&&hero.ride&&hero.ride.kind!=='cycle'&&!paused();engine.g.gain.value+=((on?.04+Math.min(.045,hero.speed*.0015):0)-engine.g.gain.value)*.2;if(on)engine.o.frequency.value=(hero.ride.def.two?55:42)+(hero.speed%14)*(hero.ride.def.two?6:4)+hero.speed*1.4;
+  if(engine){const on=sound&&hero.ride&&hero.ride.kind!=='cycle'&&!paused();engine.g.gain.value+=((on?.04+Math.min(.045,hero.speed*.0015):0)-engine.g.gain.value)*.2;if(on){const k=hero.ride.kind,q=SND[k]||(hero.ride.def.two?SND.bike:SND.def);if(engine.o.type!==q.t)engine.o.type=q.t;engine.f.frequency.value=q.c;engine.o.frequency.value=q.b+(hero.speed%14)*q.m+hero.speed*q.s}
     rainGain.gain.value=sound&&!paused()?rainAmount*(roomAt(hero.x,hero.z)?.025:.07):0}}
 // ---------- sky and light ----------
 let flash=0;
@@ -487,7 +508,7 @@ function render(dt){const v=hero.ride,view=viewNow(),sc=v?mods.vehScale:mods.her
   // pose everyone once, then draw for the shadow and for the screen
   const k=Math.min(1,dt*16);blend(hero.pose,heroTarget(),hero.atk||hero.flipT>=0?1:k);
   const folk=[];const addFolk=(p,paint,style,pose)=>{const d=Math.hypot(p.x-eye[0],p.z-eye[2]);if(d>(cfg.low?65:105)||!seen(p.x,p.z,2.5))return;folk.push({p,paint,style,pose:pose||blend(p.pose,npcTarget(p),p.atk?1:k),d:Math.hypot(p.x-hero.x,p.z-hero.z)})};
-  for(const p of walkers.concat(statics,police,friends))addFolk(p,mods.clones&&p.kind==='walk'?heroPaint:p.paint,mods.clones&&p.kind==='walk'?save.outfit.style:p.look.style);
+  for(const p of walkers.concat(statics,police,friends,gang))addFolk(p,mods.clones&&p.kind==='walk'?heroPaint:p.paint,mods.clones&&p.kind==='walk'?save.outfit.style:p.look.style);
   const m=mission;if(m.type==='gift')m.points.forEach((q,i)=>{q.yaw=Math.atan2(hero.x-q.x,hero.z-q.z);q.y=0;addFolk(q,q.paint,q.look.style,MD.pose(i<m.i?'dance':i===m.i?'wave':'idle',clock+i))});
   const paintHero=mods.rainbow?MD.paintOf([.5+.5*Math.sin(clock*3),.5+.5*Math.sin(clock*3+2),.5+.5*Math.sin(clock*3+4)],MD.botTones[save.outfit.bot%8],MD.skinTones[save.outfit.skin%6],MD.hairTones[save.outfit.hair%6]):heroPaint;
   const drawRider=(def,body,paint,style,pose,head=1)=>{const seat=def.two?def.seat:[0,.14];MD.rig(bones,0,seat[0],seat[1],0,pose,1,body,head);R.draw(humans[style],bones,paint,undefined,mods.tint)};
@@ -514,7 +535,7 @@ function render(dt){const v=hero.ride,view=viewNow(),sc=v?mods.vehScale:mods.her
   R.begin(VP,env);scene(false);
   if(!shadows){const blob=(x,y,z,rx,rz,yaw=0)=>{const b=M.trs(x,y+.04,z,yaw);for(let i=0;i<4;i++){b[i]*=rx;b[8+i]*=rz}R.draw(blobMesh,b,null,.28)};for(const f of folk)blob(f.p.x,groundAt(f.p.x,f.p.z),f.p.z,.42,.42);if(!v)blob(hero.x,groundAt(hero.x,hero.z),hero.z,.45,.45);for(const c of traffic)if(seen(c.x,c.z,4))blob(c.x,.04,c.z,c.def.w*1.1,c.def.len*.55,c.yaw);for(const w of vehicles)if(seen(w.x,w.z,4))blob(w.x,groundAt(w.x,w.z),w.z,w.def.w*1.1,w.def.len*.55,w.yaw)}
   if(env.night>.25&&!room)for(const l of city.lamps)if(Math.abs(l.x-hero.x)<55&&Math.abs(l.z-hero.z)<55&&seen(l.x,l.z,4))R.draw(poolMesh,M.trs(l.x,groundAt(l.x,l.z)+.03,l.z),null,.16*env.night);
-  for(const s of shots)R.draw(shotMesh,M.trs(s.x,s.y,s.z));
+  for(const s of shots)R.draw(shotMesh,M.trs(s.x,s.y,s.z));for(const s of eshots)R.draw(shotMesh,M.trs(s.x,s.y,s.z));
   for(const s of sparks)R.draw(spark,M.trs(s.x,s.y,s.z,0,0,0,s.s*Math.min(1,s.t*2.5)),null,undefined,s.c);
   if(m.type==='ride')m.points.forEach((p,i)=>{if(i>=m.i&&i<m.i+2)R.draw(ring,M.trs(p.x,.25,p.z,clock),null,i===m.i?.85:.35)});
   const g=goal();if(g&&dist(g)>5&&m.type!=='ride'&&!(m.type==='range'&&inRange())&&!match)R.draw(pillar,M.trs(g.x,0,g.z,clock),null,.18+Math.sin(clock*4)*.05);
@@ -538,7 +559,7 @@ function hud(dt){const g=gps||goal(),m=mission,inside=roomAt(hero.x,hero.z);
   else if(rec){$('rec').textContent=`● REC ${Math.floor(rec.t)}s · 👀 ${fmt(rec.subs*3.7)}`;$('rec').style.opacity=1}
   hudT-=dt;if(hudT>0)return;hudT=.1;
   let extra=m.hint;if(m.type==='ride')extra=`Checkpoint ${Math.min(m.i+1,m.points.length)} / ${m.points.length} · ⏱️ ${Math.ceil(m.left===null?m.limit:m.left)} s${hero.ride?'':' · get on a bike or car'}`;
-  if(m.type==='gift'||m.type==='photo')extra=`${m.i} / ${m.points.length} · ${m.hint}`;if(m.type==='range'&&inRange())extra=`Hits ${m.hits} / ${m.need}`;if(m.type==='grocery')extra=`Bought ${m.got} / ${m.need} · ${m.hint}`;if(m.type==='stunt')extra=`${m.got} / ${m.need} points · ${m.hint}`;
+  if(m.type==='gang'&&m.spawned==true)extra=`Gangsters left: ${gang.filter(g=>g.hp>0).length}`;else if(m.type==='gift'||m.type==='photo')extra=`${m.i} / ${m.points.length} · ${m.hint}`;if(m.type==='range'&&inRange())extra=`Hits ${m.hits} / ${m.need}`;if(m.type==='grocery')extra=`Bought ${m.got} / ${m.need} · ${m.hint}`;if(m.type==='stunt')extra=`${m.got} / ${m.need} points · ${m.hint}`;
   const html=`<b>${m.title}</b><span>${extra}</span>`;if($('task').innerHTML!==html)$('task').innerHTML=html;
   $('level').textContent=m.type==='done'?save.level-1||1:m.n;$('subs').textContent=fmt(save.subs);$('coins').textContent=fmt(save.coins);
   $('hp').firstElementChild.style.width=Math.max(0,hero.hp)+'%';$('clock').textContent=`${String(save.hour|0).padStart(2,'0')}:${String((save.hour%1)*60|0).padStart(2,'0')}${mods.weather!=='clear'?' · '+mods.weather:''}${inside?' · '+inside.name:''}`;
@@ -567,4 +588,4 @@ function boot(){layout();document.body.classList.toggle('touch',touch);layout();
   if(/[?&]install/.test(location.search))panel('<h2>⬇️ Install City Vlogger 3D</h2><p>It gets its own icon, opens sideways and works offline.</p>',[['⬇️ Install this game',install,true],['▶ Play now',intro]]);else intro();
   requestAnimationFrame(loop);
   if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}
-if(location.hash==='#test')window.__t={hero,spawnVehicle,nearVehicle,SECRETS,GUNS,save,fire,nextGun,pickGun,solidAt};
+if(location.hash==='#test')window.__t={gang,get eshots(){return eshots},P,get mission(){return mission},go:n=>{save.level=n;startMission()},hero,spawnVehicle,nearVehicle,SECRETS,GUNS,save,fire,nextGun,pickGun,solidAt};
