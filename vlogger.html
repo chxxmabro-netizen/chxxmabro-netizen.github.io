@@ -84,6 +84,7 @@ body:not(.touch) #speed{bottom:40px}
 #game.narrow .disp{font-size:14px;letter-spacing:1px}#game.narrow .icons{gap:7px 4px}#game.narrow .appi i{width:44px;height:44px;font-size:22px}#game.narrow .pad{width:140px}#game.narrow .shots{grid-template-columns:repeat(3,1fr)}
 .rows .pb{cursor:pointer}
 </style>
+<style>#wm{position:fixed;right:10px;bottom:10px;z-index:6;display:flex;align-items:center;gap:6px;opacity:.7;pointer-events:none;font:700 11px system-ui;color:#fff;text-shadow:0 1px 3px #000}#wm img{width:34px;height:34px;border-radius:8px;box-shadow:0 0 8px #0008}@media(max-width:700px){#wm{bottom:auto;top:8px;right:8px}#wm img{width:26px;height:26px}#wm span{display:none}}</style>
 </head>
 <body>
 <div id="game">
@@ -97,7 +98,7 @@ body:not(.touch) #speed{bottom:40px}
 <div id="tr"><div class="pill"><small>LEVEL</small><b id="level">1</b></div><div class="pill"><small>SUBSCRIBERS</small><b id="subs">0</b></div><div class="pill"><small>COINS</small><b id="coins">0</b></div></div>
 <div id="stars"></div><div id="speed"></div>
 <div id="callbox" class="pill"><b id="cName"></b><p id="cText"></p><button id="cEnd">📵 End call</button></div>
-<div id="enter"></div><div id="toast"></div><div id="stunt"></div><div id="say"></div>
+<div id="wm"><img src="logo.png" alt=""><span>CyberCraft Games</span></div><div id="enter"></div><div id="toast"></div><div id="stunt"></div><div id="say"></div>
 <div class="ctl" id="stick"><i></i></div>
 <button class="ctl btn" id="bJump"><em>⤴️</em><span>JUMP</span></button>
 <button class="ctl btn" id="bRun"><em>🏃</em><span>RUN</span></button>
