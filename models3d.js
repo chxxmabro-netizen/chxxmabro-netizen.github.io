@@ -126,6 +126,8 @@ function car(kind){const K=KINDS[kind],m=new Mesh(),{r,wz,w}=K,hl=K.len/2;
     m.set({gloss:.8});for(const z of[.25,-.55])if(kind!=='bus'&&kind!=='truck')m.box(s*(w+.002),.84+(kind==='suv'||kind==='pickup'?.16:kind==='van'?.1:0),z,.02,.035,.17,'#cdd3da')}
   m.set({gloss:.4});m.box(0,fy-.1,fz+.002,front[4]*.8,.12,.025,'#101114');for(let i=-3;i<=3;i++)m.box(i*front[4]*.1,fy-.1,fz+.012,.015,.12,.012,'#aeb6c0');
   m.set({});m.box(0,fy-.27,fz+.04,.52,.13,.015,'#f4f4f0');m.box(0,ry-.2,rz-.04,.52,.13,.015,'#ffd23b');m.set({gloss:.3});m.box(-.45*w,.2,rz+.02,.09,.09,.28,'#6c727a');
+  if(kind==='tank'){m.s.bone=0;m.set({gloss:.2});for(const s of[-1,1]){m.box(s*1.62,.5,0,.55,.95,6.5,'#1c1e1b');for(let z=-2.9;z<=2.9;z+=.58)m.box(s*1.62,.12,z,.6,.12,.3,'#2b2e29')}
+    m.set({paint:1,gloss:.35});m.box(0,1.62,-.3,2.1,.72,2.6,[1,1,1]);m.box(0,1.45,1.05,1.9,.3,1.2,[.9,.9,.9]);m.set({gloss:.2});m.box(0,1.7,3.3,.24,.24,3.6,'#2a2f27');m.box(0,1.7,5.0,.34,.34,.4,'#1d201b');m.box(.55,2.1,-.8,.5,.12,.5,'#2a2f27');m.set({glow:.4});m.box(.55,2.04,-.8,.3,.04,.3,'#6a7a58')}
   if(kind==='sports'||kind==='hyper'){m.set({paint:1,gloss:.7});m.box(0,kind==='hyper'?1.0:1.06,-1.98,1.75,.05,.32,[.9,.9,.9]);for(const s of[-.7,.7])m.box(s,.86,-1.98,.07,.2,.12,[.3,.3,.3])}
   if(kind==='suv'){m.set(CHROME);for(const s of[-.62,.62])m.box(s,1.9,-.55,.06,.07,2.1,'#cdd3da')}
   const wide=kind==='bus'||kind==='truck'?.34:.27;[[1,w-wide*.42,wz[0]],[2,-w+wide*.42,wz[0]],[3,w-wide*.42,wz[1]],[4,-w+wide*.42,wz[1]]].forEach(([b,x,z])=>wheel(m,r,wide,b,x,r,z));
@@ -161,13 +163,25 @@ function bike(kind){const m=new Mesh(),sp=kind==='sportbike',sc=kind==='scooter'
   if(!cy){m.set({paint:1,gloss:.7});m.s.bone=0;m.ball(0,.98,hz+.15,.13,[1,1,1],12,.11,.1);m.set({glow:.8,gloss:.9});m.ball(0,.97,hz+.245,.07,'#fff3d0',10,.055,.03);m.set({glow:.55});m.box(0,sp?.9:.72,zr-.34,.1,.05,.04,'#e0141f');m.set({});m.box(0,sp?.74:.56,zr-.36,.18,.11,.015,'#f4f4f0')}
   wheel(m,r,cy?.07:sc?.14:.16,1,0,r,zf);wheel(m,r,cy?.07:sc?.16:.2,3,0,r,zr);wheel(m,.001,.001,2,0,-9,0);wheel(m,.001,.001,4,0,-9,0);
   return{mesh:m,wheels:[[0,r,zf],[0,-9,0],[0,r,zr],[0,-9,0]],len:2,r,w:.35,speed:cy?13:sp?42:sc?19:30,kind,two:true,seat:cy?[.03,-.22]:sc?[-.07,-.4]:sp?[-.04,-.36]:[-.08,-.38]}}
-function vehicle(kind){return kind==='rickshaw'?rickshaw():['bike','sportbike','scooter','cycle'].includes(kind)?bike(kind):car(kind)}
+function heli(){const m=new Mesh();m.s.bone=0;
+  const blob=(list,k)=>{m.set({paint:1,gloss:.6});m.skin(list.map(([z,hw,y,hh])=>Array.from({length:12},(_,i)=>{const a=i/12*6.28318;return[Math.cos(a)*hw,y+Math.sin(a)*hh,z]})),k||[1,1,1])};
+  blob([[2.2,.1,1.0,.1],[1.7,.55,1.1,.45],[.7,.88,1.3,.78],[-.6,.82,1.3,.72],[-1.8,.42,1.35,.42],[-2.6,.14,1.4,.14]]);
+  blob([[-2.4,.14,1.42,.14],[-5.0,.07,1.55,.08]]);
+  m.set({gloss:.3});m.box(0,2.0,-4.9,.06,1.0,.8,[.85,.85,.85]);m.set({});m.box(.1,1.6,-5.0,.04,.9,.1,'#15171c');
+  m.set(GLASS);m.quad([-.5,1.0,1.75],[.5,1.0,1.75],[.4,1.75,.75],[-.4,1.75,.75],'#24384a');
+  m.set({gloss:.3});m.cyl(0,2.0,0,.08,.08,.45,'#15171c',8);m.box(0,2.45,0,7.2,.04,.3,'#15171c');m.box(0,2.46,0,.3,.04,7.2,'#15171c');m.set({});
+  for(const s of[-1,1]){m.box(s*.7,.14,0,.08,.08,3.0,'#15171c');m.box(s*.62,.5,.8,.06,.7,.06,'#15171c');m.box(s*.62,.5,-.8,.06,.7,.06,'#15171c')}
+  m.set({glow:.8});m.box(0,1.0,2.25,.12,.08,.06,'#fff3d0');m.set({glow:.6});m.box(0,1.5,-5.1,.1,.1,.05,'#e0141f');
+  for(let b=1;b<=4;b++)wheel(m,.001,.001,b,0,-9,0);
+  return{mesh:m,wheels:[[0,-9,0],[0,-9,0],[0,-9,0],[0,-9,0]],len:5,r:.3,w:1,speed:46,kind:'heli',fly:true}}
+function vehicle(kind){return kind==='heli'?heli():kind==='rickshaw'?rickshaw():['bike','sportbike','scooter','cycle'].includes(kind)?bike(kind):car(kind)}
 // extra cars from our own sports and sedan outlines (original designs, not copies of any real model)
 (function(){const S=KINDS.sports,D=KINDS.sedan;
   KINDS.hyper=Object.assign({},S,{len:4.7,w:1.0,speed:48,st:S.st.map(v=>[v[0]*1.06,Math.max(.14,v[1]-.04),v[2]*.97,Math.max(v[2]*.97,v[3]*.86),v[4]*1.05,v[5]*.9])});
   KINDS.muscle=Object.assign({},D,{len:4.8,r:.4,w:.98,speed:34,st:D.st.map(v=>[v[0]*1.08,v[1],v[2],v[5]?v[3]*.86:v[3],v[4]*1.06,v[5]*.9])});
+  KINDS.tank={len:6.6,r:.5,wz:[2.5,-2.5],w:1.5,speed:15,st:[[-3.3,.5,.95,.95,.95,0],[-3.2,.4,1.2,1.2,1.4,0],[-1.5,.4,1.25,1.25,1.45,0],[1.5,.4,1.25,1.25,1.45,0],[3.0,.4,1.05,1.05,1.3,0],[3.3,.5,.85,.85,.9,0]],pillar:[]};
 })();
-const NAMES={hyper:'Hyper Coupe',muscle:'Muscle Car',sedan:'Sedan',hatch:'Hatchback',suv:'SUV',sports:'Sports Car',pickup:'Pickup',van:'Van',bus:'Bus',truck:'Truck',rickshaw:'Rickshaw',bike:'Street Bike',sportbike:'Sport Bike',scooter:'Scooter',cycle:'Bicycle'};
+const NAMES={tank:'Army Tank',heli:'Helicopter',hyper:'Hyper Coupe',muscle:'Muscle Car',sedan:'Sedan',hatch:'Hatchback',suv:'SUV',sports:'Sports Car',pickup:'Pickup',van:'Van',bus:'Bus',truck:'Truck',rickshaw:'Rickshaw',bike:'Street Bike',sportbike:'Sport Bike',scooter:'Scooter',cycle:'Bicycle'};
 // place a vehicle: body matrix plus spinning, steering wheels
 function wheelRig(out,def,x,y,z,yaw,pit,rol,spin,steer,scale=1){const body=M.trs(x,y,z,yaw,pit,rol,scale);for(let i=0;i<14;i++)out.set(body,i*16);
   def.wheels.forEach(([wx,wy,wz],i)=>{const front=wz>0&&i<2;out.set(M.mul(body,M.mul(M.mul(M.trs(wx,wy,wz,front?steer:0),M.trs(0,0,0,0,spin)),M.trs(-wx,-wy,-wz))),(i+1)*16)});return out}
